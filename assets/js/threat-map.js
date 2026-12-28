@@ -153,8 +153,8 @@
 
   function reportLimit() {
     if (phoneQuery?.matches) return 3;
-    if (tabletQuery?.matches) return 5;
-    return 8;
+    if (tabletQuery?.matches) return 4;
+    return 5;
   }
 
   function updateEventsVisibility() {
