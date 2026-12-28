@@ -103,6 +103,19 @@ class BackendTest(unittest.TestCase):
         public = self.client.get("/api/public/content").get_json()
         self.assertEqual(public["settings"]["tagline"], "Secure by design.")
 
+    def test_external_urls_require_https(self):
+        token = self.login()
+        response = self.client.post(
+            "/api/admin/content/partners",
+            json={
+                "name": "Insecure Partner",
+                "url": "http://example.com/",
+                "logo": "assets/images/partners/red-white.png"
+            },
+            headers={"X-CSRF-Token": token}
+        )
+        self.assertEqual(response.status_code, 400)
+
     def test_static_files_protect_backend(self):
         self.assertEqual(self.client.get("/backend/app.py").status_code, 404)
         self.assertEqual(self.client.get("/backend/mysticyber.db").status_code, 404)

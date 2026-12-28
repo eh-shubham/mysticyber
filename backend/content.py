@@ -308,11 +308,11 @@ def safe_url(value, field, allow_relative=True):
     url = clean_text(value, field, 500)
     if not url:
         raise ValueError(f"{field} is required")
-    if re.match(r"^https?://", url, re.IGNORECASE):
+    if re.match(r"^https://", url, re.IGNORECASE):
         return url
     if allow_relative and re.match(r"^(/|assets/|(index|about|services|training|blog|contact|privacy)\.html)", url, re.IGNORECASE):
         return url
-    raise ValueError(f"{field} must be an HTTP(S) URL or a safe relative path")
+    raise ValueError(f"{field} must be an HTTPS URL or a safe relative path")
 
 
 def clean_item(collection, item, item_id=None):
