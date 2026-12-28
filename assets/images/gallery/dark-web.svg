@@ -3,12 +3,12 @@
   <desc id="desc">A secured network monitoring leaked data and brand exposure.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#16232d"/>
-      <stop offset="1" stop-color="#0b1118"/>
+      <stop stop-color="#14243c"/>
+      <stop offset="1" stop-color="#0a1224"/>
     </linearGradient>
     <linearGradient id="accent" x1="140" y1="60" x2="500" y2="340" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#9d8cff"/>
-      <stop offset="1" stop-color="#34e5a4"/>
+      <stop stop-color="#4f8cff"/>
+      <stop offset="1" stop-color="#a3e635"/>
     </linearGradient>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
       <path d="M32 0H0v32" fill="none" stroke="#94a3b8" stroke-opacity=".06"/>
@@ -16,20 +16,20 @@
   </defs>
   <rect width="640" height="400" rx="24" fill="url(#bg)"/>
   <rect width="640" height="400" rx="24" fill="url(#grid)"/>
-  <g fill="none" stroke="#9d8cff" stroke-opacity=".45" stroke-width="3">
+  <g fill="none" stroke="#4f8cff" stroke-opacity=".45" stroke-width="3">
     <path d="M140 112 320 200 500 112M140 112v150l180 38 180-38V112M140 262l180 38 180-38"/>
     <path d="M320 200v100" stroke-dasharray="6 10"/>
   </g>
-  <g fill="#0b1118" stroke="#34e5a4" stroke-width="3">
+  <g fill="#0a1224" stroke="#a3e635" stroke-width="3">
     <circle cx="140" cy="112" r="18"/>
     <circle cx="500" cy="112" r="18"/>
     <circle cx="140" cy="262" r="18"/>
     <circle cx="500" cy="262" r="18"/>
   </g>
-  <path d="M320 132 386 158v54c0 44-27 74-66 90-39-16-66-46-66-90v-54l66-26Z" fill="#0b1118" stroke="url(#accent)" stroke-width="4"/>
+  <path d="M320 132 386 158v54c0 44-27 74-66 90-39-16-66-46-66-90v-54l66-26Z" fill="#0a1224" stroke="url(#accent)" stroke-width="4"/>
   <path d="M270 216c18-28 38-42 50-42s32 14 50 42c-18 28-38 42-50 42s-32-14-50-42Z" fill="url(#accent)" opacity=".16" stroke="url(#accent)" stroke-width="4"/>
   <circle cx="320" cy="216" r="16" fill="url(#accent)"/>
-  <g fill="#a7b0bd" font-family="Arial, sans-serif" font-size="15" letter-spacing="2">
+  <g fill="#a8b3c7" font-family="Arial, sans-serif" font-size="15" letter-spacing="2">
     <text x="164" y="382">DARK WEB MONITORING</text>
   </g>
 </svg>

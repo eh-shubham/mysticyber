@@ -28,6 +28,10 @@ Changes are stored in this browser's local storage. The static HTML is not autom
 
 `blog.html` rotates a short briefing each day using the visitor's local date. It uses the static posts by default and can use posts saved in the local admin content model.
 
+## Themes
+
+The website defaults to Dark. Use the header **Theme** selector to switch to White; the preference is saved in the browser's local storage.
+
 ## Run locally
 
 Open `index.html` in a browser, or serve the repository with Python:
@@ -64,6 +68,7 @@ assets/
   js/main.js
   js/admin.js
   js/blog.js
+  js/theme.js
   images/logo-mark.svg
   images/hero-security.svg
   images/partners/

@@ -3,12 +3,12 @@
   <desc id="desc">Learners around a security training screen.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#16232d"/>
-      <stop offset="1" stop-color="#0b1118"/>
+      <stop stop-color="#14243c"/>
+      <stop offset="1" stop-color="#0a1224"/>
     </linearGradient>
     <linearGradient id="accent" x1="180" y1="80" x2="460" y2="320" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#34e5a4"/>
-      <stop offset="1" stop-color="#9d8cff"/>
+      <stop stop-color="#a3e635"/>
+      <stop offset="1" stop-color="#4f8cff"/>
     </linearGradient>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
       <path d="M32 0H0v32" fill="none" stroke="#94a3b8" stroke-opacity=".06"/>
@@ -16,10 +16,10 @@
   </defs>
   <rect width="640" height="400" rx="24" fill="url(#bg)"/>
   <rect width="640" height="400" rx="24" fill="url(#grid)"/>
-  <rect x="190" y="58" width="260" height="170" rx="18" fill="#0b1118" stroke="url(#accent)" stroke-width="3"/>
+  <rect x="190" y="58" width="260" height="170" rx="18" fill="#0a1224" stroke="url(#accent)" stroke-width="3"/>
   <path d="M320 92 356 106v28c0 24-15 41-36 50-21-9-36-26-36-50v-28l36-14Z" fill="url(#accent)" opacity=".16" stroke="url(#accent)" stroke-width="3"/>
   <path d="m302 132 12 12 24-28" fill="none" stroke="url(#accent)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <g fill="#16232d" stroke="#34e5a4" stroke-width="3">
+  <g fill="#14243c" stroke="#a3e635" stroke-width="3">
     <circle cx="112" cy="176" r="24"/>
     <path d="M72 282v-38c0-24 18-42 40-42s40 18 40 42v38"/>
     <circle cx="528" cy="176" r="24"/>
@@ -27,7 +27,7 @@
     <circle cx="320" cy="282" r="24"/>
     <path d="M280 360v-24c0-24 18-42 40-42s40 18 40 42v24"/>
   </g>
-  <g fill="#a7b0bd" font-family="Arial, sans-serif" font-size="15" letter-spacing="2">
+  <g fill="#a8b3c7" font-family="Arial, sans-serif" font-size="15" letter-spacing="2">
     <text x="190" y="382">SECURITY TRAINING</text>
   </g>
 </svg>
