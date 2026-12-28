@@ -12,6 +12,7 @@ SOURCE_NAME = "FM CyberSecurity"
 LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 COUNTRY_PATTERN = re.compile(r"^[A-Z]{2}$")
+PRIORITY_COUNTRIES = {"IN", "US", "CA", "CN", "RU"}
 ATTACK_TYPES = {
     "ransomware": "Ransomware",
     "ddos": "DDoS",
@@ -118,15 +119,13 @@ def normalize_events(payload, max_events):
             "title": clean_text(raw.get("title"), 200),
             "url": normalize_report_url(raw.get("url")),
         })
-        if len(events) >= max_events:
-            break
-    return events
+    events.sort(key=lambda event: not PRIORITY_COUNTRIES.intersection(event["countries"]))
+    return events[:max_events]
 
 
-def fetch_payload(max_events):
-    limit = min(500, max(1, max_events * 3))
-    from_date = (datetime.now(timezone.utc) - timedelta(days=30)).date().isoformat()
-    query = urlencode({"from": from_date, "limit": limit, "lang": "en"})
+def fetch_payload():
+    from_date = (datetime.now(timezone.utc) - timedelta(days=90)).date().isoformat()
+    query = urlencode({"from": from_date, "limit": 500, "lang": "en"})
     request = Request(
         f"{FEED_URL}?{query}",
         headers={"Accept": "application/json", "User-Agent": "Mysticyber-ThreatMap/1.0"},
@@ -185,7 +184,7 @@ def get_threat_feed(settings=None):
         if _cache["data"] is not None and _cache["key"] == cache_key and now - _cache["stored_at"] < refresh_seconds:
             return _cache["data"]
         try:
-            payload = fetch_payload(max_events)
+            payload = fetch_payload()
             events = normalize_events(payload, max_events)
             data = {
                 **response_metadata(settings),

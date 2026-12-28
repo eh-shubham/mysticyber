@@ -22,12 +22,13 @@
     'privacy-incident': 'Privacy incident',
     defacement: 'Website defacement'
   };
+  const priorityCountries = new Set(['IN', 'US', 'CA', 'CN', 'RU']);
   const countries = new Map();
   const countryPaths = new Map();
   let pointsGroup;
   let baseReady = false;
   let currentEvents = [];
-  let currentFilter = 'all';
+  let currentFilter = 'priority';
   let refreshTimer;
   let loading = false;
   let reportsExpanded = false;
@@ -109,7 +110,7 @@
       const code = properties.code;
       const pathData = geometryPath(feature.geometry);
       if (!code || !pathData) return;
-      const path = svgElement('path', { d: pathData, class: 'map-country', 'data-country': code });
+      const path = svgElement('path', { d: pathData, class: `map-country${priorityCountries.has(code) ? ' is-priority' : ''}`, 'data-country': code });
       addTitle(path, properties.name || code);
       countryGroup.append(path);
       countryPaths.set(code, path);
@@ -122,10 +123,32 @@
     renderThreatEvents();
   }
 
+  function hasPriorityCountry(event) {
+    return (Array.isArray(event.countries) ? event.countries : []).some((code) => priorityCountries.has(code));
+  }
+
+  function eventCountries(event) {
+    const codes = Array.isArray(event.countries) ? event.countries : [];
+    return currentFilter === 'priority' ? codes.filter((code) => priorityCountries.has(code)) : codes;
+  }
+
+  function emptyFilterMessage() {
+    return currentFilter === 'priority'
+      ? 'No recent reports for India, USA, Canada, China, or Russia in this feed window. Choose All for global reports.'
+      : 'No reports match this filter.';
+  }
+
   function filteredEvents() {
     return currentEvents
-      .filter((event) => currentFilter === 'all' || event.type === currentFilter)
-      .sort((a, b) => String(b.attackTime).localeCompare(String(a.attackTime)));
+      .filter((event) => {
+        if (currentFilter === 'all') return true;
+        if (currentFilter === 'priority') return hasPriorityCountry(event);
+        return event.type === currentFilter;
+      })
+      .sort((a, b) => {
+        const priorityOrder = Number(hasPriorityCountry(b)) - Number(hasPriorityCountry(a));
+        return priorityOrder || String(b.attackTime).localeCompare(String(a.attackTime));
+      });
   }
 
   function reportLimit() {
@@ -158,7 +181,7 @@
       body.className = 'threat-event-body';
       const route = document.createElement('span');
       route.className = 'threat-event-route';
-      const names = (event.countries || []).map(countryName);
+      const names = eventCountries(event).map(countryName);
       route.textContent = names.length > 2
         ? `${names.slice(0, 2).join(', ')} +${names.length - 2}`
         : names.join(' + ') || 'Reported country';
@@ -191,7 +214,7 @@
     const marked = new Set();
     events.slice(0, 24).forEach((event) => {
       const label = event.typeLabel || typeLabels[event.type] || event.type;
-      (event.countries || []).slice(0, 12).forEach((code) => {
+      eventCountries(event).slice(0, 12).forEach((code) => {
         const point = countries.get(code);
         if (!point || marked.has(code)) return;
         marked.add(code);
@@ -229,6 +252,7 @@
     if (state === 'unavailable') setMessage(data.error || 'Threat feed unavailable. Start the Flask backend to load recent attack reports.');
     else if (state === 'stale') setMessage(data.warning || 'Showing the last successfully retrieved feed.');
     else if (!currentEvents.length) setMessage('No publicly reported attacks are available in this feed window.');
+    else if (!filteredEvents().length) setMessage(emptyFilterMessage());
     else setMessage('');
     scheduleRefresh(data.refreshSeconds || 300);
   }
@@ -275,6 +299,8 @@
     currentFilter = button.dataset.threatType;
     filters.querySelectorAll('button').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
     renderThreatEvents();
+    if (currentEvents.length && !filteredEvents().length) setMessage(emptyFilterMessage());
+    else if (currentEvents.length) setMessage('');
   });
 
   loadBaseMap();

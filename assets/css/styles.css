@@ -512,8 +512,21 @@ p {
   vector-effect: non-scaling-stroke;
 }
 
+.map-country.is-priority {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
 .map-country.is-reported {
   fill: rgba(255, 89, 18, 0.42);
+}
+
+.threat-priority-note {
+  margin: 0 0 12px;
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
 .threat-point {

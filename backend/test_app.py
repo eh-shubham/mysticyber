@@ -367,6 +367,11 @@ class BackendTest(unittest.TestCase):
         self.assertEqual(normalized[0]["countries"], ["US", "IN"])
         self.assertEqual(normalized[0]["typeLabel"], "Data breach")
         self.assertEqual(normalized[1]["url"], "")
+        priority_first = normalize_events({"attacks": [
+            {"id": "non-priority", "date": "2026-12-26", "countries": ["NL"], "attackType": "data-breach"},
+            {"id": "priority", "date": "2026-12-25", "countries": ["CA"], "attackType": "data-breach"},
+        ]}, 10)
+        self.assertEqual(priority_first[0]["countries"], ["CA"])
         settings = {"threatMapEnabled": "1", "threatRefreshSeconds": "15", "threatMaxEvents": "10"}
         with patch("backend.threats.fetch_payload", return_value=payload):
             live = get_threat_feed(settings)

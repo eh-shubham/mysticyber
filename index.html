@@ -64,13 +64,15 @@
             <span class="threat-status" id="threat-status">Connecting</span>
           </div>
           <div class="threat-filters" id="threat-filters" aria-label="Filter attack reports">
-            <button type="button" data-threat-type="all" aria-pressed="true">All</button>
+            <button type="button" data-threat-type="priority" aria-pressed="true">Priority countries</button>
+            <button type="button" data-threat-type="all" aria-pressed="false">All</button>
             <button type="button" data-threat-type="data-breach" aria-pressed="false">Data breaches</button>
             <button type="button" data-threat-type="ransomware" aria-pressed="false">Ransomware</button>
             <button type="button" data-threat-type="ddos" aria-pressed="false">DDoS</button>
             <button type="button" data-threat-type="phishing-bec" aria-pressed="false">Phishing / BEC</button>
             <button type="button" data-threat-type="defacement" aria-pressed="false">Defacement</button>
           </div>
+          <p class="threat-priority-note">Priority focus: India · USA · Canada · China · Russia</p>
           <div class="threat-map-canvas">
             <svg id="world-map" viewBox="0 0 1000 500" role="img" aria-label="World map of countries with publicly reported cyber attacks"></svg>
             <p class="threat-map-message" id="threat-map-message">Loading threat intelligence…</p>
