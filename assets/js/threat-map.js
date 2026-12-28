@@ -6,6 +6,7 @@
   const message = document.querySelector('#threat-map-message');
   const status = document.querySelector('#threat-status');
   const eventList = document.querySelector('#threat-event-list');
+  const eventsToggle = document.querySelector('#threat-events-toggle');
   const notice = document.querySelector('#threat-map-notice');
   const filters = document.querySelector('#threat-filters');
   const namespace = 'http://www.w3.org/2000/svg';
@@ -29,6 +30,9 @@
   let currentFilter = 'all';
   let refreshTimer;
   let loading = false;
+  let reportsExpanded = false;
+  const phoneQuery = window.matchMedia?.('(max-width: 600px)');
+  const tabletQuery = window.matchMedia?.('(max-width: 900px)');
 
   function svgElement(name, attributes = {}) {
     const element = document.createElementNS(namespace, name);
@@ -124,6 +128,26 @@
       .sort((a, b) => String(b.attackTime).localeCompare(String(a.attackTime)));
   }
 
+  function reportLimit() {
+    if (phoneQuery?.matches) return 3;
+    if (tabletQuery?.matches) return 5;
+    return 8;
+  }
+
+  function updateEventsVisibility() {
+    const items = Array.from(eventList.children);
+    const limit = reportLimit();
+    items.forEach((item, index) => {
+      item.hidden = !reportsExpanded && index >= limit;
+    });
+    const hasMore = items.length > limit;
+    if (eventsToggle) {
+      eventsToggle.hidden = !hasMore;
+      eventsToggle.setAttribute('aria-expanded', String(reportsExpanded && hasMore));
+      eventsToggle.textContent = reportsExpanded ? 'Show less' : 'View more reports';
+    }
+  }
+
   function renderEventList(events) {
     eventList.replaceChildren();
     events.forEach((event) => {
@@ -156,6 +180,7 @@
       }
       eventList.append(item);
     });
+    updateEventsVisibility();
   }
 
   function renderThreatEvents() {
@@ -233,6 +258,16 @@
       setMessage('The map dataset could not be loaded.');
     }
   }
+
+  eventsToggle?.addEventListener('click', () => {
+    reportsExpanded = !reportsExpanded;
+    updateEventsVisibility();
+  });
+
+  [phoneQuery, tabletQuery].forEach((query) => {
+    if (query?.addEventListener) query.addEventListener('change', updateEventsVisibility);
+    else query?.addListener?.(updateEventsVisibility);
+  });
 
   filters?.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-threat-type]');

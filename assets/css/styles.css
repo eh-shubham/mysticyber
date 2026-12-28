@@ -621,28 +621,126 @@ p {
   white-space: nowrap;
 }
 
+.threat-event[hidden],
+.threat-events-toggle[hidden] {
+  display: none;
+}
+
+.threat-events-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 42px;
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(var(--bg-soft-rgb), 0.72);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.threat-events-toggle:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
 @keyframes threatPulse {
   50% { opacity: 0.45; }
+}
+
+@media (max-width: 900px) {
+  .threat-map {
+    padding: 18px;
+  }
+
+  .threat-filters {
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .threat-filters button {
+    flex: 0 0 auto;
+    min-height: 38px;
+  }
 }
 
 @media (max-width: 600px) {
   .threat-map {
     padding: 14px;
+    border-radius: 16px;
   }
 
   .threat-map-header {
     flex-direction: column;
+    gap: 10px;
+  }
+
+  .threat-status {
+    align-self: flex-start;
+  }
+
+  .threat-filters {
+    margin: 12px 0;
+  }
+
+  .threat-filters button {
+    min-height: 36px;
+    padding: 7px 10px;
+    font-size: 0.68rem;
+  }
+
+  .threat-map-canvas {
+    min-height: 180px;
+  }
+
+  .threat-map-footer {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .threat-attribution {
+    flex-basis: 100%;
+    margin-left: 0;
   }
 
   .threat-event {
-    flex-direction: column;
+    align-items: center;
+    padding: 10px;
+  }
+
+  .threat-event-body {
+    flex: 1;
   }
 
   .threat-event-meta {
     text-align: left;
   }
 
-  .threat-attribution {
+  .threat-event-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    margin-left: auto;
+  }
+
+  .threat-events-toggle {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 380px) {
+  .threat-event {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .threat-event-link {
     margin-left: 0;
   }
 }
