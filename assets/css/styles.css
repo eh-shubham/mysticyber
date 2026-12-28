@@ -1304,6 +1304,41 @@ p {
   transform: translateY(0);
 }
 
+.legal-content {
+  max-width: 860px;
+}
+
+.legal-updated {
+  color: var(--subtle);
+  font-size: 0.85rem;
+}
+
+.legal-content section {
+  margin-bottom: 32px;
+}
+
+.legal-content h2 {
+  margin-bottom: 12px;
+  font-size: 1.45rem;
+}
+
+.legal-content p,
+.legal-content li {
+  color: var(--muted);
+}
+
+.legal-content ul {
+  padding-left: 22px;
+}
+
+.legal-content li {
+  margin-bottom: 8px;
+}
+
+.legal-content a {
+  color: var(--primary);
+}
+
 .gallery-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

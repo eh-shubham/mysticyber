@@ -10,6 +10,7 @@ A responsive, dependency-free website for Mysticyber Technologies LLP, covering 
 - `training.html` — Corporate and cybersecurity training
 - `blog.html` — Daily security briefings
 - `contact.html` — Consultation enquiry form
+- `privacy.html` — Privacy Policy for Ahmedabad, Gujarat, India
 - `admin.html` — Local admin content studio
 
 ## Admin content studio
