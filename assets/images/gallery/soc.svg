@@ -3,12 +3,12 @@
   <desc id="desc">A security operations dashboard with charts and alerts.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#2e2e35"/>
-      <stop offset="1" stop-color="#1c1c20"/>
+      <stop stop-color="#2c302b"/>
+      <stop offset="1" stop-color="#181a17"/>
     </linearGradient>
     <linearGradient id="accent" x1="120" y1="60" x2="520" y2="340" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#f87171"/>
-      <stop offset="1" stop-color="#fca5a5"/>
+      <stop stop-color="#e58e52"/>
+      <stop offset="1" stop-color="#c7a98b"/>
     </linearGradient>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
       <path d="M32 0H0v32" fill="none" stroke="#94a3b8" stroke-opacity=".06"/>
@@ -16,19 +16,19 @@
   </defs>
   <rect width="640" height="400" rx="24" fill="url(#bg)"/>
   <rect width="640" height="400" rx="24" fill="url(#grid)"/>
-  <rect x="82" y="56" width="476" height="270" rx="20" fill="#1c1c20" stroke="url(#accent)" stroke-width="3"/>
-  <circle cx="116" cy="88" r="6" fill="#f87171"/>
-  <circle cx="138" cy="88" r="6" fill="#fca5a5"/>
+  <rect x="82" y="56" width="476" height="270" rx="20" fill="#181a17" stroke="url(#accent)" stroke-width="3"/>
+  <circle cx="116" cy="88" r="6" fill="#e58e52"/>
+  <circle cx="138" cy="88" r="6" fill="#c7a98b"/>
   <circle cx="160" cy="88" r="6" fill="#77859a"/>
   <path d="M122 240 190 184l58 34 74-92 64 44 88-70" fill="none" stroke="url(#accent)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-  <g fill="#f87171">
+  <g fill="#e58e52">
     <circle cx="190" cy="184" r="7"/>
     <circle cx="248" cy="218" r="7"/>
     <circle cx="322" cy="126" r="7"/>
     <circle cx="386" cy="170" r="7"/>
     <circle cx="474" cy="100" r="7"/>
   </g>
-  <g fill="#fca5a5" opacity=".65">
+  <g fill="#c7a98b" opacity=".65">
     <rect x="126" y="270" width="34" height="28" rx="5"/>
     <rect x="174" y="250" width="34" height="48" rx="5"/>
     <rect x="222" y="262" width="34" height="36" rx="5"/>
