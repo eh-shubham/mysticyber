@@ -9,7 +9,10 @@ DEFAULT_CONTENT = {
         "contactEmail": "",
         "phone": "",
         "address": "Ahmedabad, Gujarat, India",
-        "officeHours": ""
+        "officeHours": "",
+        "threatMapEnabled": "1",
+        "threatRefreshSeconds": "15",
+        "threatMaxEvents": "100"
     },
     "services": [
         {
@@ -296,7 +299,11 @@ COLLECTIONS = {
     }
 }
 
-SETTING_FIELDS = ["companyName", "tagline", "contactEmail", "phone", "address", "officeHours"]
+SETTING_FIELDS = [
+    "companyName", "tagline", "contactEmail", "phone", "address", "officeHours",
+    "threatMapEnabled", "threatRefreshSeconds", "threatMaxEvents"
+]
+THREAT_SETTING_FIELDS = {"threatMapEnabled", "threatRefreshSeconds", "threatMaxEvents"}
 
 
 def clean_text(value, field, max_length=5000):
@@ -376,10 +383,21 @@ def clean_settings(settings):
         raise ValueError("Settings must be an object")
     cleaned = {}
     for field in SETTING_FIELDS:
-        cleaned[field] = clean_text(settings.get(field, ""), field, 500)
+        default = DEFAULT_CONTENT["settings"].get(field, "") if field in THREAT_SETTING_FIELDS else ""
+        cleaned[field] = clean_text(settings.get(field, default), field, 500)
     email = cleaned["contactEmail"]
     if email and (not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email) or re.search(r"[?&#]", email)):
         raise ValueError("contactEmail is invalid")
     if not cleaned["companyName"] or not cleaned["tagline"]:
         raise ValueError("companyName and tagline are required")
+    if cleaned["threatMapEnabled"] not in {"0", "1"}:
+        raise ValueError("threatMapEnabled must be 0 or 1")
+    for field, minimum, maximum in (("threatRefreshSeconds", 5, 300), ("threatMaxEvents", 10, 200)):
+        try:
+            value = int(cleaned[field])
+        except (TypeError, ValueError):
+            raise ValueError(f"{field} must be a number") from None
+        if not minimum <= value <= maximum:
+            raise ValueError(f"{field} must be between {minimum} and {maximum}")
+        cleaned[field] = str(value)
     return cleaned

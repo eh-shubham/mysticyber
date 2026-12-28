@@ -2,6 +2,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 TEMP_DIR = tempfile.mkdtemp()
 os.environ["DATABASE_PATH"] = str(Path(TEMP_DIR) / "import.db")
@@ -10,6 +11,7 @@ os.environ["ADMIN_PASSWORD"] = "StrongPass123!"
 os.environ["SECRET_KEY"] = "test-secret"
 
 from backend.app import create_app, get_collection
+from backend.threats import get_threat_feed, normalize_events, reset_cache
 from werkzeug.security import generate_password_hash
 
 
@@ -34,6 +36,16 @@ class BackendTest(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200)
         return self.csrf()
+
+    def login_client(self, client, email, password):
+        token = client.get("/api/admin/csrf").get_json()["csrf_token"]
+        response = client.post(
+            "/api/admin/login",
+            json={"email": email, "password": password},
+            headers={"X-CSRF-Token": token}
+        )
+        self.assertEqual(response.status_code, 200)
+        return client.get("/api/admin/csrf").get_json()["csrf_token"]
 
     def test_public_content(self):
         response = self.client.get("/api/public/content")
@@ -136,7 +148,7 @@ class BackendTest(unittest.TestCase):
         response = self.client.get("/assets/css/styles.css")
         self.assertEqual(response.status_code, 200)
         response.close()
-        response = self.client.get("/assets/fonts/space-mono-regular.ttf")
+        response = self.client.get("/assets/fonts/inter-variable.ttf")
         self.assertEqual(response.status_code, 200)
         response.close()
 
@@ -241,6 +253,149 @@ class BackendTest(unittest.TestCase):
         self.assertIn("SameSite=Strict", cookie)
         self.assertTrue(self.app.config["SESSION_COOKIE_HTTPONLY"])
         self.assertEqual(self.app.config["SESSION_COOKIE_SAMESITE"], "Strict")
+    def test_role_based_permissions(self):
+        token = self.login()
+        editor = self.client.post(
+            "/api/admin/users",
+            json={"email": "editor@example.com", "password": "StrongPass123!", "role": "editor", "active": True},
+            headers={"X-CSRF-Token": token},
+        )
+        self.assertEqual(editor.status_code, 201)
+        editor_id = editor.get_json()["id"]
+        viewer = self.client.post(
+            "/api/admin/users",
+            json={"email": "viewer@example.com", "password": "StrongPass123!", "role": "viewer", "active": True},
+            headers={"X-CSRF-Token": token},
+        )
+        self.assertEqual(viewer.status_code, 201)
+
+        editor_client = self.app.test_client()
+        editor_token = self.login_client(editor_client, "editor@example.com", "StrongPass123!")
+        self.assertEqual(editor_client.get("/api/admin/content").status_code, 200)
+        created = editor_client.post(
+            "/api/admin/content/partners",
+            json={"name": "Editor Partner", "url": "https://example.com/", "logo": "assets/images/logo-mark.svg"},
+            headers={"X-CSRF-Token": editor_token},
+        )
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(
+            editor_client.put("/api/admin/settings", json={}, headers={"X-CSRF-Token": editor_token}).status_code,
+            403,
+        )
+        self.assertEqual(editor_client.get("/api/admin/users").status_code, 403)
+
+        viewer_client = self.app.test_client()
+        viewer_token = self.login_client(viewer_client, "viewer@example.com", "StrongPass123!")
+        self.assertEqual(viewer_client.get("/api/admin/content").status_code, 200)
+        self.assertEqual(
+            viewer_client.post("/api/admin/content/partners", json={}, headers={"X-CSRF-Token": viewer_token}).status_code,
+            403,
+        )
+        activity = self.client.get("/api/admin/activity")
+        self.assertEqual(activity.status_code, 200)
+        actions = {item["action"] for item in activity.get_json()["activities"]}
+        self.assertTrue({"login", "user_created", "content_created"}.issubset(actions))
+
+        self.assertEqual(
+            self.client.delete(f"/api/admin/users/{editor_id}", headers={"X-CSRF-Token": token}).status_code,
+            204,
+        )
+        self.assertEqual(editor_client.get("/api/admin/content").status_code, 401)
+
+    def test_user_validation_and_self_protection(self):
+        token = self.login()
+        weak = self.client.post(
+            "/api/admin/users",
+            json={"email": "weak@example.com", "password": "weak", "role": "viewer"},
+            headers={"X-CSRF-Token": token},
+        )
+        self.assertEqual(weak.status_code, 400)
+        invalid_role = self.client.post(
+            "/api/admin/users",
+            json={"email": "role@example.com", "password": "StrongPass123!", "role": "owner"},
+            headers={"X-CSRF-Token": token},
+        )
+        self.assertEqual(invalid_role.status_code, 400)
+        admin_id = self.client.get("/api/admin/users").get_json()["users"][0]["id"]
+        self.assertEqual(
+            self.client.put(f"/api/admin/users/{admin_id}", json={"role": "viewer"}, headers={"X-CSRF-Token": token}).status_code,
+            400,
+        )
+        self.assertEqual(
+            self.client.delete(f"/api/admin/users/{admin_id}", headers={"X-CSRF-Token": token}).status_code,
+            400,
+        )
+
+    def test_threat_feed_normalization_cache_and_failures(self):
+        reset_cache()
+        payload = [[
+            {
+                "sourceCountry": "US",
+                "destinationCountry": "IN",
+                "type": "scanners",
+                "weight": "Light",
+                "attackTime": "2026-12-28T11:19:43.1466667",
+            },
+            {
+                "sourceCountry": "NL",
+                "destinationCountry": "  ",
+                "type": "webAttackers",
+                "weight": "Light",
+                "attackTime": "2026-12-28T11:19:43.1533333",
+            },
+            {
+                "sourceCountry": "US",
+                "destinationCountry": "IN",
+                "type": "unknown",
+                "weight": "Light",
+                "attackTime": "2026-12-28T11:19:43.1533333",
+            },
+        ]]
+        normalized = normalize_events(payload, 10)
+        self.assertEqual(len(normalized), 1)
+        self.assertEqual(normalized[0]["sourceCountry"], "US")
+        settings = {"threatMapEnabled": "1", "threatRefreshSeconds": "15", "threatMaxEvents": "10"}
+        with patch("backend.threats.fetch_payload", return_value=payload):
+            live = get_threat_feed(settings)
+        self.assertEqual(live["status"], "live")
+        self.assertEqual(live["source"], "Radware Live Threat Map")
+        self.assertEqual(len(live["events"]), 1)
+        with patch("backend.threats.fetch_payload", side_effect=AssertionError("cache was not used")):
+            cached = get_threat_feed(settings)
+        self.assertEqual(cached["events"], live["events"])
+        reset_cache()
+        with patch("backend.threats.fetch_payload", side_effect=OSError("offline")):
+            unavailable = get_threat_feed(settings)
+        self.assertEqual(unavailable["status"], "unavailable")
+        self.assertEqual(unavailable["events"], [])
+        reset_cache()
+        disabled = get_threat_feed({"threatMapEnabled": "0"})
+        self.assertFalse(disabled["enabled"])
+
+    def test_threat_settings_validation(self):
+        token = self.login()
+        settings = {
+            "companyName": "Mysticyber Technologies LLP",
+            "tagline": "Secure by design.",
+            "contactEmail": "security@example.com",
+            "phone": "",
+            "address": "Ahmedabad, Gujarat, India",
+            "officeHours": "",
+            "threatMapEnabled": "yes",
+            "threatRefreshSeconds": "15",
+            "threatMaxEvents": "100",
+        }
+        response = self.client.put("/api/admin/settings", json=settings, headers={"X-CSRF-Token": token})
+        self.assertEqual(response.status_code, 400)
+        settings.update({"threatMapEnabled": "1", "threatRefreshSeconds": "1"})
+        response = self.client.put("/api/admin/settings", json=settings, headers={"X-CSRF-Token": token})
+        self.assertEqual(response.status_code, 400)
+        settings.update({"threatRefreshSeconds": "30", "threatMaxEvents": "50"})
+        response = self.client.put("/api/admin/settings", json=settings, headers={"X-CSRF-Token": token})
+        self.assertEqual(response.status_code, 200)
+        public = self.client.get("/api/public/content").get_json()
+        self.assertEqual(public["settings"]["threatRefreshSeconds"], "30")
+        self.assertEqual(public["settings"]["threatMaxEvents"], "50")
 
 
 if __name__ == "__main__":

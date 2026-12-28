@@ -13,6 +13,7 @@
   <script src="assets/js/theme.js"></script>
   <link rel="stylesheet" href="assets/css/styles.css">
   <script src="assets/js/content.js" defer></script>
+  <script src="assets/js/threat-map.js" defer></script>
   <script src="assets/js/main.js" defer></script>
 </head>
 <body>
@@ -54,8 +55,34 @@
             <li>Clear reporting</li>
           </ul>
         </div>
-        <div class="hero-visual">
-          <img src="assets/images/hero-security.svg" alt="Connected cybersecurity operations with vulnerability testing, security monitoring, compliance, and IT support" width="640" height="560">
+        <div class="hero-visual threat-map" id="threat-map" aria-labelledby="threat-map-title">
+          <div class="threat-map-header">
+            <div>
+              <span class="eyebrow">Global threat intelligence</span>
+              <h2 id="threat-map-title">Live cyber threat map</h2>
+            </div>
+            <span class="threat-status" id="threat-status">Connecting</span>
+          </div>
+          <div class="threat-filters" id="threat-filters" aria-label="Filter threat events">
+            <button type="button" data-threat-type="all" aria-pressed="true">All</button>
+            <button type="button" data-threat-type="scanners" aria-pressed="false">Scanners</button>
+            <button type="button" data-threat-type="webAttackers" aria-pressed="false">Web attacks</button>
+            <button type="button" data-threat-type="intruders" aria-pressed="false">Intruders</button>
+            <button type="button" data-threat-type="ddos" aria-pressed="false">DDoS</button>
+            <button type="button" data-threat-type="anonymizers" aria-pressed="false">Anonymizers</button>
+          </div>
+          <div class="threat-map-canvas">
+            <svg id="world-map" viewBox="0 0 1000 500" role="img" aria-label="World map of country-level cyber threat events"></svg>
+            <p class="threat-map-message" id="threat-map-message">Loading threat intelligence…</p>
+          </div>
+          <div class="threat-map-footer">
+            <span><i class="threat-legend-source" aria-hidden="true"></i> Source</span>
+            <span><i class="threat-legend-destination" aria-hidden="true"></i> Destination</span>
+            <span>Boundaries: Natural Earth</span>
+            <a href="https://livethreatmap.radware.com/" target="_blank" rel="noopener noreferrer">Radware feed ↗</a>
+          </div>
+          <p class="threat-map-notice" id="threat-map-notice">Country-level infrastructure locations, not attacker identities.</p>
+          <div class="threat-event-list" id="threat-event-list" aria-live="polite"></div>
         </div>
       </div>
     </section>

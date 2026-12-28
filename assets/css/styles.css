@@ -1,25 +1,17 @@
 @font-face {
-  font-family: "Press Start 2P";
+  font-family: "Inter";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 900;
   font-display: swap;
-  src: url("../fonts/press-start-2p.ttf") format("truetype");
+  src: url("../fonts/inter-variable.ttf") format("truetype");
 }
 
 @font-face {
-  font-family: "Space Mono";
+  font-family: "Sora";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 800;
   font-display: swap;
-  src: url("../fonts/space-mono-regular.ttf") format("truetype");
-}
-
-@font-face {
-  font-family: "Space Mono";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("../fonts/space-mono-bold.ttf") format("truetype");
+  src: url("../fonts/sora-variable.ttf") format("truetype");
 }
 
 :root {
@@ -94,7 +86,7 @@ body {
     radial-gradient(circle at 100% 0%, rgba(255, 213, 74, 0.10), transparent 30rem),
     var(--bg);
   color: var(--text);
-  font-family: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-size: 16px;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
@@ -139,7 +131,7 @@ h1,
 h2,
 h3,
 h4 {
-  font-family: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: Sora, Inter, ui-sans-serif, system-ui, sans-serif;
   line-height: 1.15;
   letter-spacing: -0.035em;
 }
@@ -150,12 +142,12 @@ h1 {
 }
 
 .hero h1 {
-  max-width: 720px;
-  font-family: "Press Start 2P", "Space Mono", monospace;
-  font-size: clamp(1.8rem, 3.5vw, 3.25rem);
-  font-weight: 400;
-  line-height: 1.4;
-  letter-spacing: -0.06em;
+  max-width: 760px;
+  font-family: Sora, Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: clamp(2.4rem, 5vw, 4.8rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.055em;
 }
 
 h2 {
@@ -378,8 +370,8 @@ p {
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(360px, 0.92fr);
-  gap: 64px;
+  grid-template-columns: minmax(0, 1fr) minmax(440px, 1.05fr);
+  gap: 48px;
   align-items: center;
 }
 
@@ -436,6 +428,238 @@ p {
 .hero-visual img {
   width: 100%;
   filter: drop-shadow(0 30px 60px rgba(0, 0, 0, 0.28));
+}
+
+.threat-map {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: linear-gradient(145deg, rgba(var(--surface-rgb), 0.88), rgba(var(--bg-soft-rgb), 0.96));
+  box-shadow: var(--shadow);
+}
+
+.threat-map-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.threat-map-header h2 {
+  margin: 6px 0 0;
+  font-size: 1.25rem;
+}
+
+.threat-status {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.threat-status[data-state="unavailable"],
+.threat-status[data-state="stale"] {
+  color: var(--muted);
+}
+
+.threat-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 16px 0;
+}
+
+.threat-filters button {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.7rem;
+}
+
+.threat-filters button[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.threat-map-canvas {
+  position: relative;
+  overflow: hidden;
+  min-height: 250px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+#world-map {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.map-country {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.map-country.is-source {
+  fill: rgba(255, 89, 18, 0.42);
+}
+
+.map-country.is-destination {
+  fill: rgba(255, 213, 74, 0.28);
+}
+
+.threat-arc {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 7;
+  opacity: 0.7;
+  animation: threatFlow 1.8s linear infinite;
+}
+
+.threat-arc[data-type="webAttackers"] {
+  stroke: var(--accent);
+}
+
+.threat-arc[data-type="intruders"] {
+  stroke: #ff8a80;
+}
+
+.threat-arc[data-type="ddos"] {
+  stroke: #ff8a00;
+}
+
+.threat-point {
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+.threat-source {
+  fill: var(--primary);
+}
+
+.threat-destination {
+  fill: var(--accent);
+}
+
+.threat-map-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  background: rgba(var(--bg-rgb), 0.84);
+  color: var(--muted);
+  text-align: center;
+}
+
+.threat-map-message[hidden] {
+  display: none;
+}
+
+.threat-map-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  color: var(--subtle);
+  font-size: 0.72rem;
+}
+
+.threat-map-footer a {
+  margin-left: auto;
+  color: var(--primary);
+}
+
+.threat-map-footer i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+
+.threat-legend-source {
+  background: var(--primary);
+}
+
+.threat-legend-destination {
+  background: var(--accent);
+}
+
+.threat-map-notice {
+  margin: 12px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.threat-event-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.threat-event {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(var(--bg-soft-rgb), 0.72);
+  font-size: 0.72rem;
+}
+
+.threat-event-route {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.threat-event-meta {
+  color: var(--subtle);
+  text-align: right;
+}
+
+@keyframes threatFlow {
+  to { stroke-dashoffset: -24; }
+}
+
+@media (max-width: 600px) {
+  .threat-map {
+    padding: 14px;
+  }
+
+  .threat-map-header {
+    flex-direction: column;
+  }
+
+  .threat-event {
+    flex-direction: column;
+  }
+
+  .threat-event-meta {
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .threat-arc {
+    animation: none;
+  }
 }
 
 .capability-strip {
@@ -1758,8 +1982,13 @@ p {
 
 @media (max-width: 1024px) {
   .hero-grid {
-    grid-template-columns: 1fr 0.85fr;
+    grid-template-columns: 1fr;
     gap: 36px;
+  }
+
+  .hero-visual {
+    width: min(100%, 760px);
+    margin-inline: auto;
   }
 
   .card-grid,

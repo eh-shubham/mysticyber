@@ -1,0 +1,223 @@
+(() => {
+  const svg = document.querySelector('#world-map');
+  const map = document.querySelector('#threat-map');
+  if (!svg || !map) return;
+
+  const message = document.querySelector('#threat-map-message');
+  const status = document.querySelector('#threat-status');
+  const eventList = document.querySelector('#threat-event-list');
+  const notice = document.querySelector('#threat-map-notice');
+  const filters = document.querySelector('#threat-filters');
+  const namespace = 'http://www.w3.org/2000/svg';
+  const typeLabels = {
+    scanners: 'Scanner',
+    webAttackers: 'Web attack',
+    intruders: 'Intruder',
+    ddos: 'DDoS',
+    anonymizers: 'Anonymizer'
+  };
+  const countries = new Map();
+  const countryPaths = new Map();
+  let arcsGroup;
+  let pointsGroup;
+  let baseReady = false;
+  let currentEvents = [];
+  let currentFilter = 'all';
+  let refreshTimer;
+  let loading = false;
+
+  function svgElement(name, attributes = {}) {
+    const element = document.createElementNS(namespace, name);
+    Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+    return element;
+  }
+
+  function project(longitude, latitude) {
+    return {
+      x: (Number(longitude) + 180) * 1000 / 360,
+      y: (90 - Number(latitude)) * 500 / 180
+    };
+  }
+
+  function geometryPath(geometry) {
+    if (!geometry) return '';
+    const polygons = geometry.type === 'Polygon'
+      ? [geometry.coordinates]
+      : geometry.type === 'MultiPolygon' ? geometry.coordinates : [];
+    return polygons.map((polygon) => polygon.map((ring) => {
+      return ring.map((point, index) => {
+        const projected = project(point[0], point[1]);
+        return `${index ? 'L' : 'M'}${projected.x.toFixed(1)} ${projected.y.toFixed(1)}`;
+      }).join('') + 'Z';
+    }).join('')).join('');
+  }
+
+  function addTitle(element, text) {
+    const title = svgElement('title');
+    title.textContent = text;
+    element.append(title);
+  }
+
+  function countryName(code) {
+    return countries.get(code)?.name || code;
+  }
+
+  function setMessage(text) {
+    message.textContent = text;
+    message.hidden = !text;
+  }
+
+  function setStatus(text, state) {
+    status.textContent = text;
+    status.dataset.state = state;
+  }
+
+  function formatTime(value) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  function renderBaseMap(data) {
+    svg.replaceChildren();
+    countries.clear();
+    countryPaths.clear();
+    const countryGroup = svgElement('g', { class: 'map-countries' });
+    arcsGroup = svgElement('g', { class: 'map-arcs' });
+    pointsGroup = svgElement('g', { class: 'map-points' });
+    (data.features || []).forEach((feature) => {
+      const properties = feature.properties || {};
+      const code = properties.code;
+      const pathData = geometryPath(feature.geometry);
+      if (!code || !pathData) return;
+      const path = svgElement('path', { d: pathData, class: 'map-country', 'data-country': code });
+      addTitle(path, properties.name || code);
+      countryGroup.append(path);
+      countryPaths.set(code, path);
+      if (Number.isFinite(Number(properties.lon)) && Number.isFinite(Number(properties.lat))) {
+        countries.set(code, { ...project(properties.lon, properties.lat), name: properties.name || code });
+      }
+    });
+    svg.append(countryGroup, arcsGroup, pointsGroup);
+    baseReady = true;
+    renderThreatEvents();
+  }
+
+  function filteredEvents() {
+    return currentEvents
+      .filter((event) => currentFilter === 'all' || event.type === currentFilter)
+      .sort((a, b) => String(b.attackTime).localeCompare(String(a.attackTime)));
+  }
+
+  function renderEventList(events) {
+    eventList.replaceChildren();
+    events.forEach((event) => {
+      const item = document.createElement('div');
+      item.className = 'threat-event';
+      const route = document.createElement('span');
+      route.className = 'threat-event-route';
+      route.textContent = `${countryName(event.sourceCountry)} → ${countryName(event.destinationCountry)}`;
+      const meta = document.createElement('span');
+      meta.className = 'threat-event-meta';
+      meta.textContent = `${typeLabels[event.type] || event.type} · ${formatTime(event.attackTime)}`;
+      item.append(route, meta);
+      eventList.append(item);
+    });
+  }
+
+  function renderThreatEvents() {
+    if (!baseReady) return;
+    arcsGroup.replaceChildren();
+    pointsGroup.replaceChildren();
+    countryPaths.forEach((path) => path.classList.remove('is-source', 'is-destination'));
+    const events = filteredEvents();
+    events.slice(0, 24).forEach((event) => {
+      const source = countries.get(event.sourceCountry);
+      const destination = countries.get(event.destinationCountry);
+      if (!source || !destination) return;
+      const controlX = (source.x + destination.x) / 2;
+      const controlY = Math.min(source.y, destination.y) - 70;
+      const arc = svgElement('path', {
+        d: `M${source.x} ${source.y} Q${controlX} ${controlY} ${destination.x} ${destination.y}`,
+        class: 'threat-arc',
+        'data-type': event.type
+      });
+      addTitle(arc, `${countryName(event.sourceCountry)} → ${countryName(event.destinationCountry)} · ${typeLabels[event.type] || event.type}`);
+      arcsGroup.append(arc);
+      [
+        { point: source, className: 'threat-source', country: event.sourceCountry },
+        { point: destination, className: 'threat-destination', country: event.destinationCountry }
+      ].forEach(({ point, className, country }) => {
+        const circle = svgElement('circle', { cx: point.x, cy: point.y, r: 4, class: `threat-point ${className}` });
+        addTitle(circle, countryName(country));
+        pointsGroup.append(circle);
+        countryPaths.get(country)?.classList.add(className === 'threat-source' ? 'is-source' : 'is-destination');
+      });
+    });
+    renderEventList(events.slice(0, 8));
+    if (events.length) setMessage('');
+  }
+
+  function scheduleRefresh(seconds) {
+    window.clearTimeout(refreshTimer);
+    const value = Math.max(5, Math.min(Number(seconds) || 15, 300));
+    refreshTimer = window.setTimeout(loadThreats, value * 1000);
+  }
+
+  function renderData(data) {
+    currentEvents = Array.isArray(data.events) ? data.events : [];
+    map.hidden = data.enabled === false;
+    if (data.enabled === false) {
+      setStatus('Hidden', 'disabled');
+      setMessage('Threat map is disabled in site settings.');
+      return;
+    }
+    const state = data.status || 'unavailable';
+    const labels = { live: 'Live · Radware', stale: 'Cached feed', empty: 'No events', unavailable: 'Unavailable' };
+    setStatus(labels[state] || 'Unavailable', state);
+    if (data.notice) notice.textContent = data.notice;
+    renderThreatEvents();
+    if (state === 'unavailable') setMessage(data.error || 'Threat feed unavailable. Start the Flask backend to load Radware events.');
+    else if (state === 'stale') setMessage(data.warning || 'Showing the last successfully retrieved feed.');
+    else if (!currentEvents.length) setMessage('No country-level events are available in this feed window.');
+    else setMessage('');
+    scheduleRefresh(data.refreshSeconds || 15);
+  }
+
+  async function loadThreats() {
+    if (loading) return;
+    loading = true;
+    try {
+      const response = await fetch('/api/public/threats', { cache: 'no-store' });
+      if (!response.ok) throw new Error('Threat feed unavailable');
+      renderData(await response.json());
+    } catch {
+      setStatus('Unavailable', 'unavailable');
+      setMessage('Threat feed unavailable. Start the Flask backend to load Radware events.');
+      scheduleRefresh(60);
+    } finally {
+      loading = false;
+    }
+  }
+
+  async function loadBaseMap() {
+    try {
+      const response = await fetch('assets/data/world-countries.geojson');
+      if (!response.ok) throw new Error('Map data unavailable');
+      renderBaseMap(await response.json());
+    } catch {
+      setMessage('The map dataset could not be loaded.');
+    }
+  }
+
+  filters?.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-threat-type]');
+    if (!button) return;
+    currentFilter = button.dataset.threatType;
+    filters.querySelectorAll('button').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+    renderThreatEvents();
+  });
+
+  loadBaseMap();
+  loadThreats();
+})();

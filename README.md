@@ -4,7 +4,7 @@ A responsive cybersecurity website for Mysticyber Technologies LLP with an optio
 
 ## Pages
 
-- `index.html` — Home, gallery, training partners, and Who we protect
+- `index.html` — Home, live Radware threat map, gallery, training partners, and Who we protect
 - `about.html` — Company, mission, vision, values, and trust transparency
 - `services.html` — VAPT, SOC, GRC, IT support, dark web monitoring, cloud security, and incident response
 - `training.html` — Corporate and cybersecurity training
@@ -15,7 +15,15 @@ A responsive cybersecurity website for Mysticyber Technologies LLP with an optio
 
 ## Backend CMS
 
-The backend provides secure login, CSRF protection, SQLite storage, and content APIs. The admin panel supports adding, editing, and deleting services, partners, protected organizations, blog posts, and gallery items, plus company and contact settings.
+The backend provides secure login, CSRF protection, SQLite storage, role-based permissions, user administration, audit activity, and content APIs. The admin panel supports adding, editing, and deleting services, partners, protected organizations, blog posts, and gallery items, plus company, contact, and threat-map settings.
+
+Roles are enforced by the API as well as the interface:
+
+- **Admin:** full content, settings, user, and audit access.
+- **Editor:** content read and management only.
+- **Viewer:** read-only content access.
+
+The first account is created from `ADMIN_EMAIL` and `ADMIN_PASSWORD` during database initialization. Additional users are managed from the admin panel **Team** section. Deactivating a user immediately revokes their API access.
 
 Local setup:
 
@@ -34,13 +42,21 @@ python backend/app.py
 
 Open `http://127.0.0.1:5000/admin.html`. Set `COOKIE_SECURE=1` when using HTTPS. Never commit `backend/.env` or the SQLite database.
 
+## Live threat map
+
+The home page uses the public [Radware Live Threat Map](https://livethreatmap.radware.com/) feed through a same-origin, cached Flask proxy. The backend allows only the fixed Radware endpoint, limits response size, validates country codes and event fields, and caches successful responses. It does not collect visitor IP addresses or display raw attacker IPs.
+
+The map shows country-level infrastructure events, not confirmed attack paths or attacker identities. Radware attribution is included on the map. If the backend or feed is unavailable, the interface shows an unavailable message instead of invented events. Static-only previews therefore show the base map without live events.
+
+Admins can enable or disable the map and configure its refresh interval and maximum event count in **Settings**. Natural Earth country boundaries are self-hosted in `assets/data/`.
+
 ## Security blog
 
 `blog.html` rotates a short briefing each day using the visitor's local date. It uses backend posts when the API is available and static posts as fallback.
 
 ## Themes
 
-The website defaults to Dark with a reference-inspired near-black interface, red-orange highlights, orange glow, and yellow accents. Press Start 2P is used for the hero display heading and Space Mono for body and interface text; both fonts are self-hosted. Use the header **Theme** button to switch between Dark and White; the preference is saved in the browser's local storage.
+The website defaults to Dark with a reference-inspired near-black interface, red-orange highlights, orange glow, and yellow accents. Sora is used for professional headings and Inter for body and interface text; both variable fonts are self-hosted. Use the header **Theme** button to switch between Dark and White; the preference is saved in the browser's local storage.
 
 ## Run the static site
 
@@ -86,11 +102,15 @@ assets/
   js/blog.js
   js/content.js
   js/theme.js
+  js/threat-map.js
   images/
   fonts/
+  data/
 backend/
   app.py
+  auth.py
   content.py
+  threats.py
   requirements.txt
   test_app.py
   .env.example
