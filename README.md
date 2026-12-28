@@ -40,7 +40,7 @@ Open `http://127.0.0.1:5000/admin.html`. Set `COOKIE_SECURE=1` when using HTTPS.
 
 ## Themes
 
-The website defaults to Dark with charcoal and emerald accents. Use the header **Theme** selector to switch to White; the preference is saved in the browser's local storage.
+The website defaults to Dark with charcoal and muted red accents. Use the header **Theme** selector to switch to White; the preference is saved in the browser's local storage.
 
 ## Run the static site
 
