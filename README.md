@@ -1,38 +1,48 @@
 # Mysticyber Technologies LLP
 
-A responsive, dependency-free website for Mysticyber Technologies LLP, covering cybersecurity training, VAPT, security operations, GRC, and IT support.
+A responsive cybersecurity website for Mysticyber Technologies LLP with an optional Flask + SQLite backend for authenticated content management.
 
 ## Pages
 
-- `index.html` — Home, original-illustration gallery, training partners, and Who we protect
-- `about.html` — Company, mission, vision, and values
-- `services.html` — VAPT, SOC, GRC, and IT support
+- `index.html` — Home, gallery, training partners, and Who we protect
+- `about.html` — Company, mission, vision, values, and trust transparency
+- `services.html` — VAPT, SOC, GRC, IT support, dark web monitoring, cloud security, and incident response
 - `training.html` — Corporate and cybersecurity training
 - `blog.html` — Daily security briefings
 - `contact.html` — Consultation enquiry form
 - `privacy.html` — Privacy Policy for Ahmedabad, Gujarat, India
-- `admin.html` — Local admin content studio
+- `admin.html` — Authenticated backend CMS
 
-## Admin content studio
+## Backend CMS
 
-Open `admin.html` to use the local content studio. It supports:
+The backend provides secure login, CSRF protection, SQLite storage, and content APIs. The admin panel supports adding, editing, and deleting services, partners, protected organizations, blog posts, and gallery items, plus company and contact settings.
 
-- Adding, editing, and deleting services, training partners, protected organizations, and blog briefings
-- Updating company and contact settings
-- Exporting and importing the content model as JSON
-- Resetting the original demo content
+Local setup:
 
-Changes are stored in this browser's local storage. The static HTML is not automatically regenerated. This is a local prototype, not a shared production CMS; a backend with authentication and authorization is required for multi-user website management.
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r backend/requirements.txt
+cp backend/.env.example backend/.env
+```
+
+Edit `backend/.env` and set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `SECRET_KEY`. Then run:
+
+```bash
+python backend/app.py
+```
+
+Open `http://127.0.0.1:5000/admin.html`. Set `COOKIE_SECURE=1` when using HTTPS. Never commit `backend/.env` or the SQLite database.
 
 ## Security blog
 
-`blog.html` rotates a short briefing each day using the visitor's local date. It uses the static posts by default and can use posts saved in the local admin content model.
+`blog.html` rotates a short briefing each day using the visitor's local date. It uses backend posts when the API is available and static posts as fallback.
 
 ## Themes
 
 The website defaults to Dark with graphite, copper, and sage accents. Use the header **Theme** selector to switch to White; the preference is saved in the browser's local storage.
 
-## Run locally
+## Run the static site
 
 Open `index.html` in a browser, or serve the repository with Python:
 
@@ -44,7 +54,7 @@ Then visit `http://localhost:8080`.
 
 ## Contact configuration
 
-Add the business contact details in `assets/js/config.js`:
+Contact details can be managed in the backend **Settings** section. `assets/js/config.js` remains the static fallback.
 
 ```js
 window.MYSTICYBERS_CONFIG = {
@@ -55,7 +65,13 @@ window.MYSTICYBERS_CONFIG = {
 };
 ```
 
-The enquiry form opens the visitor's email application with a prefilled message. It does not store or transmit form data to a server. Configure a real contact email before use.
+The enquiry form opens the visitor's email application with a prefilled message. It does not store or transmit form data to a server.
+
+## Backend tests
+
+```bash
+python -m unittest backend.test_app -v
+```
 
 ## Project structure
 
@@ -68,10 +84,13 @@ assets/
   js/main.js
   js/admin.js
   js/blog.js
+  js/content.js
   js/theme.js
-  images/logo-mark.svg
-  images/hero-security.svg
-  images/partners/
-  images/protected/
-  images/gallery/
+  images/
+backend/
+  app.py
+  content.py
+  requirements.txt
+  test_app.py
+  .env.example
 ```

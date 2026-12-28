@@ -1,0 +1,363 @@
+import re
+
+DEFAULT_CONTENT = {
+    "settings": {
+        "companyName": "Mysticyber Technologies LLP",
+        "tagline": "Security that moves at the speed of business.",
+        "contactEmail": "",
+        "phone": "",
+        "address": "Ahmedabad, Gujarat, India",
+        "officeHours": ""
+    },
+    "services": [
+        {
+            "id": "service-vapt",
+            "title": "Vulnerability Assessment & Penetration Testing",
+            "description": "Find and validate weaknesses before attackers can exploit them. Our VAPT services combine automated assessment with manual testing to understand real-world attack paths.",
+            "link": "services.html#vapt",
+            "tag": "Web applications · APIs · Networks · Cloud",
+            "deliverables": [
+                "Scoping, reconnaissance, and attack-surface mapping",
+                "Automated vulnerability assessment and manual validation",
+                "Web, API, network, and cloud penetration testing",
+                "Risk-rated findings with business context",
+                "Remediation guidance and retesting support"
+            ]
+        },
+        {
+            "id": "service-soc",
+            "title": "Security Operations Center",
+            "description": "Build or improve a centralized security operations capability with monitoring, detection, triage, and response support designed around your environment.",
+            "link": "services.html#soc",
+            "tag": "Monitoring · Detection · Triage · Response",
+            "deliverables": [
+                "Security monitoring and log-source onboarding",
+                "Use-case development and alert tuning",
+                "Alert triage, threat detection, and escalation",
+                "Incident response coordination and runbooks",
+                "Operational reporting and continuous improvement"
+            ]
+        },
+        {
+            "id": "service-grc",
+            "title": "Governance, Risk & Compliance",
+            "description": "Turn security and regulatory requirements into practical controls, clear ownership, and audit-ready evidence without adding unnecessary bureaucracy.",
+            "link": "services.html#grc",
+            "tag": "Risk · Policy · Controls · Audit readiness",
+            "deliverables": [
+                "Cybersecurity risk assessments and treatment plans",
+                "Policy, standard, and procedure development",
+                "Control mapping and gap analysis",
+                "Compliance readiness and audit support",
+                "Third-party and vendor risk guidance"
+            ]
+        },
+        {
+            "id": "service-it-support",
+            "title": "IT Support",
+            "description": "Keep essential business technology reliable with responsive support for users, endpoints, networks, and day-to-day IT operations.",
+            "link": "services.html#it-support",
+            "tag": "Helpdesk · Endpoints · Networks · Operations",
+            "deliverables": [
+                "User helpdesk and incident support",
+                "Endpoint, workstation, and network troubleshooting",
+                "Patch and software lifecycle coordination",
+                "User access and account support",
+                "IT documentation and operational improvement"
+            ]
+        },
+        {
+            "id": "service-corporate-training",
+            "title": "Corporate Training",
+            "description": "Help employees and leaders understand their role in protecting the organization through relevant, practical, and engaging learning.",
+            "link": "training.html#corporate",
+            "tag": "Awareness · Culture · Leadership · Compliance",
+            "deliverables": [
+                "Security awareness and phishing recognition",
+                "Business risk and security culture",
+                "Leadership and governance awareness",
+                "Policy, compliance, and acceptable-use training",
+                "Custom workshops for your organization"
+            ]
+        },
+        {
+            "id": "service-cybersecurity-training",
+            "title": "Cybersecurity Training",
+            "description": "Develop hands-on skills for IT, engineering, and security teams through role-based learning and practical scenarios.",
+            "link": "training.html#cybersecurity",
+            "tag": "Fundamentals · Secure coding · Testing · Response",
+            "deliverables": [
+                "Cybersecurity and network security fundamentals",
+                "Secure coding and application security",
+                "Vulnerability assessment and penetration testing",
+                "Threat analysis, monitoring, and incident response",
+                "Role-based security learning paths"
+            ]
+        },
+        {
+            "id": "service-dark-web",
+            "title": "Dark & Deep Web Monitoring",
+            "description": "Monitor ethical, publicly available and dark web sources for leaked credentials, brand mentions, and exposed business data. We do not access illegal marketplaces or engage in hacking.",
+            "link": "services.html#dark-web",
+            "tag": "Leaked credentials · Brand monitoring · Data exposure",
+            "deliverables": [
+                "Dark and deep web leaked credential checks",
+                "Brand and business data exposure monitoring",
+                "Risk-rated alerts and clear reporting",
+                "Remediation and security awareness guidance"
+            ]
+        },
+        {
+            "id": "service-cloud-security",
+            "title": "Cloud Security Assessment",
+            "description": "Review cloud configurations, identity access, storage, and network settings to find misconfiguration and exposure risk.",
+            "link": "services.html#cloud-security",
+            "tag": "IAM · Storage · Network · Configuration",
+            "deliverables": [
+                "Cloud configuration and access review",
+                "Identity and privilege assessment",
+                "Storage and network exposure checks",
+                "Risk-rated findings and remediation guidance"
+            ]
+        },
+        {
+            "id": "service-incident-response",
+            "title": "Incident Response",
+            "description": "Prepare for security incidents and respond with a clear plan for containment, investigation, and recovery.",
+            "link": "services.html#incident-response",
+            "tag": "Readiness · Containment · Investigation · Recovery",
+            "deliverables": [
+                "Incident response planning and readiness",
+                "Containment and evidence preservation guidance",
+                "Investigation support and impact assessment",
+                "Recovery and post-incident improvement"
+            ]
+        }
+    ],
+    "partners": [
+        {
+            "id": "partner-red-white",
+            "name": "Red & White Multimedia",
+            "url": "https://www.rwskill.edu.in/",
+            "logo": "assets/images/partners/red-white.png",
+            "description": "Training partner for industry-focused IT, design, animation, AI, business, and cybersecurity programs."
+        },
+        {
+            "id": "partner-skillsphere",
+            "name": "SkillSphere Institute",
+            "url": "https://www.skillsphereinstitute.in/",
+            "logo": "assets/images/partners/skillsphere.png",
+            "description": "Training partner for practical technology education, advanced cybersecurity, AI/ML, data science, and project-based learning."
+        },
+        {
+            "id": "partner-careernaksha",
+            "name": "CareerNaksha",
+            "url": "https://www.careernaksha.com/",
+            "logo": "assets/images/partners/careernaksha.png",
+            "description": "Training and career-guidance partner focused on counselling, skilling, and career direction."
+        }
+    ],
+    "protected": [
+        {
+            "id": "protected-hikar",
+            "name": "Hikar®",
+            "url": "https://hikartech.com/",
+            "logo": "assets/images/protected/hikar.png",
+            "industry": "Industrial & IIoT",
+            "description": "Security for connected industrial systems, IIoT edge devices, and OT/IT environments."
+        },
+        {
+            "id": "protected-fazz",
+            "name": "Fazz",
+            "url": "https://fazz.com/",
+            "logo": "assets/images/protected/fazz.png",
+            "industry": "Payments & Fintech",
+            "description": "Security for payment APIs, financial data, and cross-border transaction infrastructure."
+        },
+        {
+            "id": "protected-orient-electric",
+            "name": "Orient Electric",
+            "url": "https://orientelectric.com",
+            "logo": "assets/images/protected/orient-electric.png",
+            "industry": "Consumer & Commerce",
+            "description": "Security for ecommerce storefronts, customer data, and digital commerce operations."
+        }
+    ],
+    "posts": [
+        {
+            "id": "post-password",
+            "title": "What makes a strong password?",
+            "category": "Password security",
+            "readTime": "1 min read",
+            "content": "Use a long password that you do not use anywhere else. A password manager makes it easy to remember."
+        },
+        {
+            "id": "post-phishing",
+            "title": "How to avoid phishing messages?",
+            "category": "Online safety",
+            "readTime": "1 min read",
+            "content": "If a message creates pressure or urgency, check the sender first. Open the official website instead of clicking the link."
+        },
+        {
+            "id": "post-updates",
+            "title": "Why software updates are important?",
+            "category": "Software security",
+            "readTime": "1 min read",
+            "content": "Updates fix security bugs. Keep your phone, laptop, and apps updated regularly."
+        },
+        {
+            "id": "post-public-wifi",
+            "title": "Be careful on public Wi-Fi",
+            "category": "Network safety",
+            "readTime": "1 min read",
+            "content": "Avoid banking or sensitive work on public Wi-Fi. Use a trusted hotspot if it is necessary."
+        },
+        {
+            "id": "post-otp",
+            "title": "Never share your OTP",
+            "category": "Account security",
+            "readTime": "1 min read",
+            "content": "OTP is only for your own login. Do not share it with any caller or message."
+        },
+        {
+            "id": "post-backup",
+            "title": "Why backups are important?",
+            "category": "Data protection",
+            "readTime": "1 min read",
+            "content": "Backups protect you from ransomware and data loss. Keep important files backed up regularly."
+        },
+        {
+            "id": "post-work-device",
+            "title": "Keep personal work away from work devices",
+            "category": "Work security",
+            "readTime": "1 min read",
+            "content": "Avoid personal logins and unknown apps on work devices. Follow your company security rules."
+        }
+    ],
+    "gallery": [
+        {
+            "id": "gallery-training",
+            "title": "Security training",
+            "description": "Practical awareness and hands-on learning for teams.",
+            "image": "assets/images/gallery/training.svg",
+            "alt": "Illustration of a cybersecurity training session"
+        },
+        {
+            "id": "gallery-vapt",
+            "title": "VAPT assessment",
+            "description": "Finding and validating weaknesses before attackers do.",
+            "image": "assets/images/gallery/vapt.svg",
+            "alt": "Illustration of vulnerability assessment and penetration testing"
+        },
+        {
+            "id": "gallery-soc",
+            "title": "SOC monitoring",
+            "description": "Centralized visibility, detection, and response.",
+            "image": "assets/images/gallery/soc.svg",
+            "alt": "Illustration of a security operations monitoring dashboard"
+        },
+        {
+            "id": "gallery-dark-web",
+            "title": "Dark web monitoring",
+            "description": "Ethical monitoring for leaked data and brand exposure.",
+            "image": "assets/images/gallery/dark-web.svg",
+            "alt": "Illustration of defensive dark and deep web monitoring"
+        }
+    ]
+}
+
+COLLECTIONS = {
+    "services": {
+        "required": ["title", "description", "link"],
+        "optional": {"tag": "", "deliverables": []},
+        "text_fields": ["title", "description", "link", "tag"]
+    },
+    "partners": {
+        "required": ["name", "url", "logo"],
+        "optional": {"description": ""},
+        "text_fields": ["name", "url", "logo", "description"]
+    },
+    "protected": {
+        "required": ["name", "url", "logo"],
+        "optional": {"industry": "", "description": ""},
+        "text_fields": ["name", "url", "logo", "industry", "description"]
+    },
+    "posts": {
+        "required": ["title", "category", "readTime", "content"],
+        "optional": {},
+        "text_fields": ["title", "category", "readTime", "content"]
+    },
+    "gallery": {
+        "required": ["title", "description", "image", "alt"],
+        "optional": {},
+        "text_fields": ["title", "description", "image", "alt"]
+    }
+}
+
+SETTING_FIELDS = ["companyName", "tagline", "contactEmail", "phone", "address", "officeHours"]
+
+
+def clean_text(value, field, max_length=5000):
+    text = str(value or "").strip()
+    if len(text) > max_length:
+        raise ValueError(f"{field} is too long")
+    return text
+
+
+def safe_url(value, field, allow_relative=True):
+    url = clean_text(value, field, 500)
+    if not url:
+        raise ValueError(f"{field} is required")
+    if re.match(r"^https?://", url, re.IGNORECASE):
+        return url
+    if allow_relative and re.match(r"^(/|assets/|(index|about|services|training|blog|contact|privacy)\.html)", url, re.IGNORECASE):
+        return url
+    raise ValueError(f"{field} must be an HTTP(S) URL or a safe relative path")
+
+
+def clean_item(collection, item, item_id=None):
+    if collection not in COLLECTIONS:
+        raise ValueError("Unknown collection")
+    if not isinstance(item, dict):
+        raise ValueError("Item must be an object")
+    config = COLLECTIONS[collection]
+    cleaned = {"id": item_id or clean_text(item.get("id", ""), "id", 100)}
+    for field in config["required"]:
+        if field not in item or not str(item.get(field, "")).strip():
+            raise ValueError(f"{field} is required")
+    for field in config["text_fields"]:
+        if field in item:
+            cleaned[field] = clean_text(item.get(field), field)
+    for field, default in config["optional"].items():
+        if field not in cleaned:
+            cleaned[field] = default
+    if collection == "services":
+        deliverables = item.get("deliverables", [])
+        if isinstance(deliverables, str):
+            deliverables = [line.strip() for line in deliverables.splitlines() if line.strip()]
+        if not isinstance(deliverables, list):
+            raise ValueError("deliverables must be a list")
+        cleaned["deliverables"] = [clean_text(value, "deliverable", 500) for value in deliverables][:20]
+        cleaned["link"] = safe_url(cleaned["link"], "link")
+    if collection in {"partners", "protected"}:
+        cleaned["url"] = safe_url(cleaned["url"], "url", allow_relative=False)
+        cleaned["logo"] = safe_url(cleaned["logo"], "logo")
+    if collection == "gallery":
+        cleaned["image"] = safe_url(cleaned["image"], "image")
+    if not cleaned["id"]:
+        raise ValueError("id is required")
+    return cleaned
+
+
+def clean_settings(settings):
+    if not isinstance(settings, dict):
+        raise ValueError("Settings must be an object")
+    cleaned = {}
+    for field in SETTING_FIELDS:
+        cleaned[field] = clean_text(settings.get(field, ""), field, 500)
+    email = cleaned["contactEmail"]
+    if email and not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email):
+        raise ValueError("contactEmail is invalid")
+    if not cleaned["companyName"] or not cleaned["tagline"]:
+        raise ValueError("companyName and tagline are required")
+    return cleaned

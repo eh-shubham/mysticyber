@@ -1,3 +1,21 @@
+.admin-login {
+  max-width: 520px;
+  margin: 40px auto;
+}
+
+.admin-login h1 {
+  margin-bottom: 12px;
+  font-size: 2rem;
+}
+
+.admin-item-image {
+  width: 120px;
+  height: 70px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
 .admin-main {
   padding: 64px 0 90px;
 }

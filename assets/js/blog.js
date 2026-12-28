@@ -88,10 +88,27 @@ function showDailyPost(posts) {
 }
 
 const storedPosts = readStoredPosts();
-const posts = storedPosts.length ? storedPosts : readStaticPosts();
+const initialPosts = storedPosts.length ? storedPosts : readStaticPosts();
 
-if (storedPosts.length) renderBlogGrid(posts);
-showDailyPost(posts);
+if (storedPosts.length) renderBlogGrid(initialPosts);
+showDailyPost(initialPosts);
+
+async function loadBackendPosts() {
+  try {
+    const response = await fetch('/api/public/content');
+    if (!response.ok) return;
+    const data = await response.json();
+    const backendPosts = normalizePosts(data.posts || []);
+    if (backendPosts.length) {
+      renderBlogGrid(backendPosts);
+      showDailyPost(backendPosts);
+    }
+  } catch {
+    return;
+  }
+}
+
+loadBackendPosts();
 
 window.addEventListener('storage', (event) => {
   if (event.key !== BLOG_STORAGE_KEY) return;

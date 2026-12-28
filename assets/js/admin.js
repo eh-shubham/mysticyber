@@ -1,181 +1,16 @@
-const STORAGE_KEY = 'mysticyber-admin-content-v1';
-
-const defaultContent = {
-  settings: {
-    companyName: 'Mysticyber Technologies LLP',
-    tagline: 'Security that moves at the speed of business.',
-    contactEmail: '',
-    phone: '',
-    address: '',
-    officeHours: ''
-  },
-  services: [
-    {
-      id: 'service-vapt',
-      title: 'Vulnerability Assessment & Penetration Testing',
-      description: 'Identify, validate, and prioritize exploitable weaknesses across applications, networks, and cloud environments.',
-      link: 'services.html#vapt'
-    },
-    {
-      id: 'service-soc',
-      title: 'Security Operations Center',
-      description: 'Centralized monitoring, alert triage, threat detection, and response support tailored to your environment.',
-      link: 'services.html#soc'
-    },
-    {
-      id: 'service-grc',
-      title: 'Governance, Risk & Compliance',
-      description: 'Turn security and regulatory requirements into practical controls, clear ownership, and audit-ready evidence.',
-      link: 'services.html#grc'
-    },
-    {
-      id: 'service-it-support',
-      title: 'IT Support',
-      description: 'Reliable day-to-day support for users, endpoints, networks, and essential business technology.',
-      link: 'services.html#it-support'
-    },
-    {
-      id: 'service-corporate-training',
-      title: 'Corporate Training',
-      description: 'Role-based workshops that help leaders and teams understand business risk and build a stronger security culture.',
-      link: 'training.html#corporate'
-    },
-    {
-      id: 'service-cybersecurity-training',
-      title: 'Cybersecurity Training',
-      description: 'Hands-on learning for IT, engineering, and security teams to build practical defensive and technical skills.',
-      link: 'training.html#cybersecurity'
-    },
-    {
-      id: 'service-dark-web',
-      title: 'Dark & Deep Web Monitoring',
-      description: 'Monitor leaked credentials, brand mentions, and exposed data with clear alerts and practical guidance.',
-      link: 'services.html#dark-web'
-    },
-    {
-      id: 'service-cloud-security',
-      title: 'Cloud Security Assessment',
-      description: 'Review cloud configurations, access controls, and workloads to reduce misconfiguration risk.',
-      link: 'services.html#cloud-security'
-    },
-    {
-      id: 'service-incident-response',
-      title: 'Incident Response',
-      description: 'Prepare for and respond to security incidents with containment, investigation, and recovery guidance.',
-      link: 'services.html#incident-response'
-    }
-  ],
-  partners: [
-    {
-      id: 'partner-red-white',
-      name: 'Red & White Multimedia',
-      url: 'https://www.rwskill.edu.in/',
-      logo: 'assets/images/partners/red-white.png',
-      description: 'Training partner for industry-focused IT, design, animation, AI, business, and cybersecurity programs.'
-    },
-    {
-      id: 'partner-skillsphere',
-      name: 'SkillSphere Institute',
-      url: 'https://www.skillsphereinstitute.in/',
-      logo: 'assets/images/partners/skillsphere.png',
-      description: 'Training partner for practical technology education, advanced cybersecurity, AI/ML, data science, and project-based learning.'
-    },
-    {
-      id: 'partner-careernaksha',
-      name: 'CareerNaksha',
-      url: 'https://www.careernaksha.com/',
-      logo: 'assets/images/partners/careernaksha.png',
-      description: 'Training and career-guidance partner focused on counselling, skilling, and career direction.'
-    }
-  ],
-  protected: [
-    {
-      id: 'protected-hikar',
-      name: 'Hikar®',
-      url: 'https://hikartech.com/',
-      logo: 'assets/images/protected/hikar.png',
-      industry: 'Industrial & IIoT',
-      description: 'Security for connected industrial systems, IIoT edge devices, and OT/IT environments.'
-    },
-    {
-      id: 'protected-fazz',
-      name: 'Fazz',
-      url: 'https://fazz.com/',
-      logo: 'assets/images/protected/fazz.png',
-      industry: 'Payments & Fintech',
-      description: 'Security for payment APIs, financial data, and cross-border transaction infrastructure.'
-    },
-    {
-      id: 'protected-orient-electric',
-      name: 'Orient Electric',
-      url: 'https://orientelectric.com',
-      logo: 'assets/images/protected/orient-electric.png',
-      industry: 'Consumer & Commerce',
-      description: 'Security for ecommerce storefronts, customer data, and digital commerce operations.'
-    }
-  ],
-  posts: [
-    {
-      id: 'post-password',
-      title: 'What makes a strong password?',
-      category: 'Password security',
-      readTime: '1 min read',
-      content: 'Use a long password that you do not use anywhere else. A password manager makes it easy to remember.'
-    },
-    {
-      id: 'post-phishing',
-      title: 'How to avoid phishing messages?',
-      category: 'Online safety',
-      readTime: '1 min read',
-      content: 'If a message creates pressure or urgency, check the sender first. Open the official website instead of clicking the link.'
-    },
-    {
-      id: 'post-updates',
-      title: 'Why software updates are important?',
-      category: 'Software security',
-      readTime: '1 min read',
-      content: 'Updates fix security bugs. Keep your phone, laptop, and apps updated regularly.'
-    },
-    {
-      id: 'post-public-wifi',
-      title: 'Be careful on public Wi-Fi',
-      category: 'Network safety',
-      readTime: '1 min read',
-      content: 'Avoid banking or sensitive work on public Wi-Fi. Use a trusted hotspot if it is necessary.'
-    },
-    {
-      id: 'post-otp',
-      title: 'Never share your OTP',
-      category: 'Account security',
-      readTime: '1 min read',
-      content: 'OTP is only for your own login. Do not share it with any caller or message.'
-    },
-    {
-      id: 'post-backup',
-      title: 'Why backups are important?',
-      category: 'Data protection',
-      readTime: '1 min read',
-      content: 'Backups protect you from ransomware and data loss. Keep important files backed up regularly.'
-    },
-    {
-      id: 'post-work-device',
-      title: 'Keep personal work away from work devices',
-      category: 'Work security',
-      readTime: '1 min read',
-      content: 'Avoid personal logins and unknown apps on work devices. Follow your company security rules.'
-    }
-  ]
-};
+const API_BASE = '/api';
 
 const sectionConfig = {
   services: {
     title: 'Services',
     singular: 'service',
-    description: 'Manage the services shown in the website content model.',
+    description: 'Manage website services and deliverables.',
     fields: [
       { name: 'title', label: 'Title', type: 'text', required: true, full: true },
       { name: 'description', label: 'Description', type: 'textarea', required: true, full: true },
-      { name: 'link', label: 'Link', type: 'text', required: true, full: true, placeholder: 'services.html#vapt' }
+      { name: 'link', label: 'Link', type: 'text', required: true, full: true, placeholder: 'services.html#vapt' },
+      { name: 'tag', label: 'Tag', type: 'text', required: false, full: true },
+      { name: 'deliverables', label: 'Deliverables (one per line)', type: 'textarea', required: false, full: true }
     ]
   },
   partners: {
@@ -184,19 +19,19 @@ const sectionConfig = {
     description: 'Manage training partner names, websites, logos, and descriptions.',
     fields: [
       { name: 'name', label: 'Name', type: 'text', required: true, full: true },
-      { name: 'url', label: 'Website URL', type: 'text', required: true, full: true, placeholder: 'https://example.com' },
-      { name: 'logo', label: 'Logo path', type: 'text', required: true, full: true, placeholder: 'assets/images/partners/logo.png' },
+      { name: 'url', label: 'Website URL', type: 'text', required: true, full: true },
+      { name: 'logo', label: 'Logo path', type: 'text', required: true, full: true },
       { name: 'description', label: 'Description', type: 'textarea', required: false, full: true }
     ]
   },
   protected: {
     title: 'Who we protect',
     singular: 'organization',
-    description: 'Manage organizations, industries, websites, logos, and security descriptions.',
+    description: 'Manage organizations, industries, websites, logos, and descriptions.',
     fields: [
       { name: 'name', label: 'Organization name', type: 'text', required: true, full: true },
-      { name: 'url', label: 'Website URL', type: 'text', required: true, full: true, placeholder: 'https://example.com' },
-      { name: 'logo', label: 'Logo path', type: 'text', required: true, full: true, placeholder: 'assets/images/protected/logo.png' },
+      { name: 'url', label: 'Website URL', type: 'text', required: true, full: true },
+      { name: 'logo', label: 'Logo path', type: 'text', required: true, full: true },
       { name: 'industry', label: 'Industry', type: 'text', required: false, full: true },
       { name: 'description', label: 'Description', type: 'textarea', required: false, full: true }
     ]
@@ -204,17 +39,33 @@ const sectionConfig = {
   posts: {
     title: 'Security blog',
     singular: 'briefing',
-    description: 'Manage the short security briefings shown on the blog page.',
+    description: 'Manage short security briefings shown on the blog page.',
     fields: [
       { name: 'title', label: 'Title', type: 'text', required: true, full: true },
       { name: 'category', label: 'Category', type: 'text', required: true, full: true },
-      { name: 'readTime', label: 'Read time', type: 'text', required: true, full: true, placeholder: '1 min read' },
+      { name: 'readTime', label: 'Read time', type: 'text', required: true, full: true },
       { name: 'content', label: 'Briefing', type: 'textarea', required: true, full: true }
+    ]
+  },
+  gallery: {
+    title: 'Gallery',
+    singular: 'gallery item',
+    description: 'Manage gallery illustrations and captions.',
+    fields: [
+      { name: 'title', label: 'Title', type: 'text', required: true, full: true },
+      { name: 'description', label: 'Description', type: 'textarea', required: true, full: true },
+      { name: 'image', label: 'Image path', type: 'text', required: true, full: true },
+      { name: 'alt', label: 'Image alt text', type: 'text', required: true, full: true }
     ]
   }
 };
 
 const elements = {
+  loginPanel: document.querySelector('#login-panel'),
+  loginForm: document.querySelector('#login-form'),
+  loginStatus: document.querySelector('#login-status'),
+  dashboard: document.querySelector('#admin-dashboard'),
+  logoutButton: document.querySelector('#logout-button'),
   tabs: document.querySelectorAll('.admin-tab'),
   contentPanel: document.querySelector('#content-panel'),
   settingsPanel: document.querySelector('#settings-panel'),
@@ -230,49 +81,19 @@ const elements = {
   closeDialog: document.querySelector('#close-dialog'),
   cancelDialog: document.querySelector('#cancel-dialog'),
   exportButton: document.querySelector('#export-button'),
-  importButton: document.querySelector('#import-button'),
-  importFile: document.querySelector('#import-file'),
-  resetButton: document.querySelector('#reset-button'),
   toast: document.querySelector('#admin-toast'),
   statServices: document.querySelector('#stat-services'),
   statPartners: document.querySelector('#stat-partners'),
   statProtected: document.querySelector('#stat-protected'),
-  statBlog: document.querySelector('#stat-blog')
+  statBlog: document.querySelector('#stat-blog'),
+  statGallery: document.querySelector('#stat-gallery')
 };
 
+let content = null;
 let currentSection = 'services';
 let editingId = null;
+let csrfToken = '';
 let toastTimer;
-let content = loadContent();
-
-function cloneDefaultContent() {
-  return JSON.parse(JSON.stringify(defaultContent));
-}
-
-function isValidContent(value) {
-  if (!value || typeof value !== 'object' || !value.settings || typeof value.settings !== 'object') return false;
-  return ['services', 'partners', 'protected'].every((key) => Array.isArray(value[key]));
-}
-
-function loadContent() {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (!stored) return cloneDefaultContent();
-    const parsed = JSON.parse(stored);
-    if (!isValidContent(parsed)) return cloneDefaultContent();
-    if (!Array.isArray(parsed.posts)) parsed.posts = cloneDefaultContent().posts;
-    return parsed;
-  } catch {
-    return cloneDefaultContent();
-  }
-}
-
-function safeHref(value) {
-  const url = String(value || '').trim();
-  if (/^https?:\/\//i.test(url)) return url;
-  if (/^(\/|assets\/|(index|about|services|training|contact)\.html)/i.test(url)) return url;
-  return '#';
-}
 
 function showToast(message) {
   if (!elements.toast) return;
@@ -282,29 +103,84 @@ function showToast(message) {
   toastTimer = window.setTimeout(() => elements.toast.classList.remove('is-visible'), 3200);
 }
 
+function setLoginStatus(message, isError = false) {
+  if (!elements.loginStatus) return;
+  elements.loginStatus.textContent = message;
+  elements.loginStatus.classList.toggle('is-error', isError);
+}
+
+function showLogin(message = '') {
+  elements.dashboard.hidden = true;
+  elements.loginPanel.hidden = false;
+  elements.logoutButton.hidden = true;
+  setLoginStatus(message, Boolean(message));
+}
+
+function showDashboard() {
+  elements.loginPanel.hidden = true;
+  elements.dashboard.hidden = false;
+  elements.logoutButton.hidden = false;
+  setLoginStatus('');
+}
+
+async function refreshCsrf() {
+  const response = await fetch(`${API_BASE}/admin/csrf`);
+  if (!response.ok) throw new Error('Unable to initialize secure session');
+  const data = await response.json();
+  csrfToken = data.csrf_token;
+}
+
+async function apiFetch(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (options.method && options.method !== 'GET') headers['X-CSRF-Token'] = csrfToken;
+  const response = await fetch(path, { ...options, headers });
+  if (response.status === 401) {
+    showLogin('Please sign in again.');
+    throw new Error('Authentication required');
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(data.error || `Request failed (${response.status})`);
+  }
+  if (response.status === 204) return null;
+  return response.json();
+}
+
+async function loadContent() {
+  content = await apiFetch(`${API_BASE}/admin/content`);
+  updateStats();
+  renderCurrentSection();
+}
+
 function updateStats() {
+  if (!content) return;
   elements.statServices.textContent = content.services.length;
   elements.statPartners.textContent = content.partners.length;
   elements.statProtected.textContent = content.protected.length;
   elements.statBlog.textContent = content.posts.length;
+  elements.statGallery.textContent = content.gallery.length;
 }
 
-function persistContent(message) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(content));
-  } catch {
-    message = 'Browser storage is unavailable. Changes are kept for this session only.';
-  }
-  updateStats();
-  renderCurrentSection();
-  showToast(message);
+function safeHref(value) {
+  const url = String(value || '').trim();
+  if (/^https?:\/\//i.test(url)) return url;
+  if (/^(\/|assets\/|(index|about|services|training|blog|contact|privacy)\.html)/i.test(url)) return url;
+  return '#';
 }
 
 function createItemCard(item) {
   const card = document.createElement('article');
   card.className = 'admin-item';
-
   const body = document.createElement('div');
+
+  if (item.image) {
+    const image = document.createElement('img');
+    image.className = 'admin-item-image';
+    image.src = safeHref(item.image);
+    image.alt = item.alt || '';
+    body.append(image);
+  }
+
   const title = document.createElement('h3');
   title.textContent = item.title || item.name || 'Untitled';
   body.append(title);
@@ -337,19 +213,16 @@ function createItemCard(item) {
 
   const actions = document.createElement('div');
   actions.className = 'admin-item-actions';
-
   const editButton = document.createElement('button');
   editButton.className = 'admin-icon-button';
   editButton.type = 'button';
   editButton.textContent = 'Edit';
   editButton.addEventListener('click', () => openDialog(item.id));
-
   const deleteButton = document.createElement('button');
   deleteButton.className = 'admin-icon-button admin-delete';
   deleteButton.type = 'button';
   deleteButton.textContent = 'Delete';
   deleteButton.addEventListener('click', () => deleteItem(item.id));
-
   actions.append(editButton, deleteButton);
   card.append(body, actions);
   return card;
@@ -357,20 +230,19 @@ function createItemCard(item) {
 
 function renderList() {
   elements.adminList.replaceChildren();
-  const items = content[currentSection];
-
+  const items = content[currentSection] || [];
   if (!items.length) {
     const empty = document.createElement('div');
     empty.className = 'admin-empty';
-    empty.textContent = `No ${sectionConfig[currentSection].singular} items yet. Use the add button to create one.`;
+    empty.textContent = `No ${sectionConfig[currentSection].singular} items yet.`;
     elements.adminList.append(empty);
     return;
   }
-
   items.forEach((item) => elements.adminList.append(createItemCard(item)));
 }
 
 function populateSettings() {
+  if (!content) return;
   Object.entries(content.settings).forEach(([key, value]) => {
     const input = elements.settingsForm.elements.namedItem(key);
     if (input) input.value = value || '';
@@ -378,20 +250,16 @@ function populateSettings() {
 }
 
 function renderCurrentSection() {
+  if (!content) return;
   const isSettings = currentSection === 'settings';
   elements.contentPanel.hidden = isSettings;
   elements.settingsPanel.hidden = !isSettings;
   elements.addButton.hidden = isSettings;
-
-  elements.tabs.forEach((tab) => {
-    tab.setAttribute('aria-pressed', String(tab.dataset.section === currentSection));
-  });
-
+  elements.tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.section === currentSection)));
   if (isSettings) {
     populateSettings();
     return;
   }
-
   const config = sectionConfig[currentSection];
   elements.sectionTitle.textContent = config.title;
   elements.sectionDescription.textContent = config.description;
@@ -403,27 +271,27 @@ function openDialog(id = null) {
   if (currentSection === 'settings') return;
   editingId = id;
   const config = sectionConfig[currentSection];
-  const item = id ? content[currentSection].find((entry) => entry.id === id) || {} : {};
-
+  const item = id ? (content[currentSection] || []).find((entry) => entry.id === id) || {} : {};
   elements.dialogTitle.textContent = `${id ? 'Edit' : 'Add'} ${config.singular}`;
   elements.dialogFields.replaceChildren();
 
   config.fields.forEach((field) => {
     const wrapper = document.createElement('div');
     wrapper.className = `form-field${field.full ? ' form-field-full' : ''}`;
-
     const label = document.createElement('label');
     label.htmlFor = `dialog-${field.name}`;
     label.textContent = field.label;
-
     const input = field.type === 'textarea' ? document.createElement('textarea') : document.createElement('input');
     input.id = `dialog-${field.name}`;
     input.name = field.name;
     if (field.type !== 'textarea') input.type = field.type || 'text';
     input.required = Boolean(field.required);
-    input.value = item[field.name] || '';
+    if (field.name === 'deliverables' && Array.isArray(item[field.name])) {
+      input.value = item[field.name].join('\n');
+    } else {
+      input.value = item[field.name] || '';
+    }
     if (field.placeholder) input.placeholder = field.placeholder;
-
     wrapper.append(label, input);
     elements.dialogFields.append(wrapper);
   });
@@ -438,13 +306,18 @@ function closeDialog() {
   editingId = null;
 }
 
-function deleteItem(id) {
-  const item = content[currentSection].find((entry) => entry.id === id);
+async function deleteItem(id) {
+  const item = (content[currentSection] || []).find((entry) => entry.id === id);
   if (!item) return;
   const name = item.title || item.name || 'this item';
   if (!window.confirm(`Delete "${name}"?`)) return;
-  content[currentSection] = content[currentSection].filter((entry) => entry.id !== id);
-  persistContent('Item deleted.');
+  try {
+    await apiFetch(`${API_BASE}/admin/content/${currentSection}/${id}`, { method: 'DELETE' });
+    await loadContent();
+    showToast('Item deleted.');
+  } catch (error) {
+    showToast(error.message);
+  }
 }
 
 elements.tabs.forEach((tab) => {
@@ -465,35 +338,39 @@ elements.dialog.addEventListener('click', (event) => {
   if (!inside) closeDialog();
 });
 
-elements.itemForm.addEventListener('submit', (event) => {
+elements.itemForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!elements.itemForm.reportValidity()) return;
-
   const config = sectionConfig[currentSection];
   const data = new FormData(elements.itemForm);
-  const item = { id: editingId || `${currentSection}-${Date.now()}` };
-
+  const item = {};
   config.fields.forEach((field) => {
-    item[field.name] = String(data.get(field.name) || '').trim();
+    let value = String(data.get(field.name) || '').trim();
+    if (field.name === 'deliverables') {
+      value = value.split('\n').map((line) => line.trim()).filter(Boolean);
+    }
+    item[field.name] = value;
   });
-
-  if (editingId) {
-    const index = content[currentSection].findIndex((entry) => entry.id === editingId);
-    if (index >= 0) content[currentSection][index] = item;
-  } else {
-    content[currentSection].push(item);
+  try {
+    if (editingId) {
+      await apiFetch(`${API_BASE}/admin/content/${currentSection}/${editingId}`, { method: 'PUT', body: JSON.stringify(item) });
+    } else {
+      await apiFetch(`${API_BASE}/admin/content/${currentSection}`, { method: 'POST', body: JSON.stringify(item) });
+    }
+    elements.dialog.close();
+    editingId = null;
+    await loadContent();
+    showToast('Item saved.');
+  } catch (error) {
+    showToast(error.message);
   }
-
-  elements.dialog.close();
-  editingId = null;
-  persistContent('Item saved.');
 });
 
-elements.settingsForm.addEventListener('submit', (event) => {
+elements.settingsForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!elements.settingsForm.reportValidity()) return;
   const data = new FormData(elements.settingsForm);
-  content.settings = {
+  const settings = {
     companyName: String(data.get('companyName') || '').trim(),
     tagline: String(data.get('tagline') || '').trim(),
     contactEmail: String(data.get('contactEmail') || '').trim(),
@@ -501,10 +378,17 @@ elements.settingsForm.addEventListener('submit', (event) => {
     address: String(data.get('address') || '').trim(),
     officeHours: String(data.get('officeHours') || '').trim()
   };
-  persistContent('Settings saved.');
+  try {
+    content.settings = await apiFetch(`${API_BASE}/admin/settings`, { method: 'PUT', body: JSON.stringify(settings) });
+    populateSettings();
+    showToast('Settings saved.');
+  } catch (error) {
+    showToast(error.message);
+  }
 });
 
 elements.exportButton.addEventListener('click', () => {
+  if (!content) return;
   const blob = new Blob([JSON.stringify(content, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -515,36 +399,48 @@ elements.exportButton.addEventListener('click', () => {
   showToast('Content exported.');
 });
 
-elements.importButton.addEventListener('click', () => elements.importFile.click());
-
-elements.importFile.addEventListener('change', async () => {
-  const file = elements.importFile.files[0];
-  if (!file) return;
-
+elements.loginForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!elements.loginForm.reportValidity()) return;
+  const data = new FormData(elements.loginForm);
   try {
-    const parsed = JSON.parse(await file.text());
-    if (!isValidContent(parsed)) throw new Error('Invalid content structure');
-    content = parsed;
-    persistContent('Content imported.');
-  } catch {
-    showToast('Import failed. Choose a valid Mysticyber JSON export.');
-  } finally {
-    elements.importFile.value = '';
+    await apiFetch(`${API_BASE}/admin/login`, {
+      method: 'POST',
+      body: JSON.stringify({ email: String(data.get('email') || '').trim(), password: String(data.get('password') || '') })
+    });
+    await refreshCsrf();
+    showDashboard();
+    await loadContent();
+    elements.loginForm.reset();
+  } catch (error) {
+    setLoginStatus(error.message, true);
   }
 });
 
-elements.resetButton.addEventListener('click', () => {
-  if (!window.confirm('Reset all local admin content to the original demo data?')) return;
-  content = cloneDefaultContent();
-  persistContent('Demo content reset.');
+elements.logoutButton.addEventListener('click', async () => {
+  try {
+    await apiFetch(`${API_BASE}/admin/logout`, { method: 'POST' });
+    content = null;
+    showLogin('Signed out.');
+  } catch (error) {
+    showToast(error.message);
+  }
 });
 
-window.addEventListener('storage', (event) => {
-  if (event.key !== STORAGE_KEY) return;
-  content = loadContent();
-  updateStats();
-  renderCurrentSection();
-});
+async function init() {
+  try {
+    await refreshCsrf();
+    const me = await apiFetch(`${API_BASE}/admin/me`);
+    if (me.authenticated) {
+      showDashboard();
+      await loadContent();
+    } else {
+      showLogin();
+    }
+  } catch (error) {
+    const message = error instanceof TypeError ? 'Backend unavailable. Start the Flask server and try again.' : error.message;
+    showLogin(message || 'Backend unavailable. Start the Flask server and try again.');
+  }
+}
 
-updateStats();
-renderCurrentSection();
+init();
