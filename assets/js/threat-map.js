@@ -260,7 +260,7 @@
     setStatus(labels[state] || 'Unavailable', state);
     if (data.notice) notice.textContent = data.notice;
     renderThreatEvents();
-    if (state === 'unavailable') setMessage(data.error || 'Threat feed unavailable. Start the Flask backend to load recent attack reports.');
+    if (state === 'unavailable') setMessage(data.error || 'The live threat feed is temporarily unavailable. Retrying automatically…');
     else if (state === 'stale') setMessage(data.warning || 'Showing the last successfully retrieved feed.');
     else if (!currentEvents.length) setMessage('No publicly reported attacks are available in this feed window.');
     else if (!filteredEvents().length) setMessage(emptyFilterMessage());
@@ -273,12 +273,19 @@
     loading = true;
     try {
       const response = await fetch('/api/public/threats', { cache: 'no-store' });
-      if (!response.ok) throw new Error('Threat feed unavailable');
+      if (!response.ok) {
+        const error = new Error('Threat feed unavailable');
+        error.status = response.status;
+        throw error;
+      }
       renderData(await response.json());
-    } catch {
-      setStatus('Unavailable', 'unavailable');
-      setMessage('Threat feed unavailable. Start the Flask backend to load recent attack reports.');
-      scheduleRefresh(60);
+    } catch (error) {
+      const staticPreview = error.status === 404 || window.location.protocol === 'file:';
+      setStatus(staticPreview ? 'Preview' : 'Unavailable', staticPreview ? 'disabled' : 'unavailable');
+      setMessage(staticPreview
+        ? 'Live reports are not available in this preview. Run the Flask backend for live FM CyberSecurity data.'
+        : 'The live threat feed is temporarily unavailable. Retrying automatically…');
+      scheduleRefresh(staticPreview ? 300 : 60);
     } finally {
       loading = false;
     }
