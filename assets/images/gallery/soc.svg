@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="title desc">
+  <title id="title">Security operations illustration</title>
+  <desc id="desc">A security operations dashboard with charts and alerts.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#16232d"/>
+      <stop offset="1" stop-color="#0b1118"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="120" y1="60" x2="520" y2="340" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#34e5a4"/>
+      <stop offset="1" stop-color="#9d8cff"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0v32" fill="none" stroke="#94a3b8" stroke-opacity=".06"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="400" rx="24" fill="url(#bg)"/>
+  <rect width="640" height="400" rx="24" fill="url(#grid)"/>
+  <rect x="82" y="56" width="476" height="270" rx="20" fill="#0b1118" stroke="url(#accent)" stroke-width="3"/>
+  <circle cx="116" cy="88" r="6" fill="#34e5a4"/>
+  <circle cx="138" cy="88" r="6" fill="#9d8cff"/>
+  <circle cx="160" cy="88" r="6" fill="#77838f"/>
+  <path d="M122 240 190 184l58 34 74-92 64 44 88-70" fill="none" stroke="url(#accent)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#34e5a4">
+    <circle cx="190" cy="184" r="7"/>
+    <circle cx="248" cy="218" r="7"/>
+    <circle cx="322" cy="126" r="7"/>
+    <circle cx="386" cy="170" r="7"/>
+    <circle cx="474" cy="100" r="7"/>
+  </g>
+  <g fill="#9d8cff" opacity=".65">
+    <rect x="126" y="270" width="34" height="28" rx="5"/>
+    <rect x="174" y="250" width="34" height="48" rx="5"/>
+    <rect x="222" y="262" width="34" height="36" rx="5"/>
+    <rect x="270" y="232" width="34" height="66" rx="5"/>
+  </g>
+  <path d="M492 202 522 214v24c0 20-12 34-30 42-18-8-30-22-30-42v-24l30-12Z" fill="url(#accent)" opacity=".18" stroke="url(#accent)" stroke-width="3"/>
+  <g fill="#a7b0bd" font-family="Arial, sans-serif" font-size="15" letter-spacing="2">
+    <text x="218" y="382">SOC MONITORING</text>
+  </g>
+</svg>

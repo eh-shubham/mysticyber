@@ -4,7 +4,7 @@ A responsive, dependency-free website for Mysticyber Technologies LLP, covering 
 
 ## Pages
 
-- `index.html` — Home, training partners, and Who we protect
+- `index.html` — Home, original-illustration gallery, training partners, and Who we protect
 - `about.html` — Company, mission, vision, and values
 - `services.html` — VAPT, SOC, GRC, and IT support
 - `training.html` — Corporate and cybersecurity training
@@ -67,4 +67,5 @@ assets/
   images/hero-security.svg
   images/partners/
   images/protected/
+  images/gallery/
 ```
