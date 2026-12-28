@@ -15,11 +15,11 @@ A responsive cybersecurity website for Mysticyber Technologies LLP with an optio
 
 ## Backend CMS
 
-The backend provides secure login, CSRF protection, SQLite storage, role-based permissions, user administration, audit activity, and content APIs. The admin panel supports adding, editing, and deleting services, partners, protected organizations, blog posts, and gallery items, plus company, contact, and threat-map settings.
+The backend provides secure login, CSRF protection, SQLite storage, role-based permissions, user administration, audit activity, content APIs, and contact enquiry management. The admin panel supports adding, editing, and deleting services, partners, protected organizations, blog posts, and gallery items, plus company, contact, threat-map, and SMTP settings. The **Enquiries** panel lets admins review submissions, mark them read, and resend email delivery.
 
 Roles are enforced by the API as well as the interface:
 
-- **Admin:** full content, settings, user, and audit access.
+- **Admin:** full content, settings, mail configuration, enquiries, user, and audit access.
 - **Editor:** content read and management only.
 - **Viewer:** read-only content access.
 
@@ -40,7 +40,7 @@ Edit `backend/.env` and set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `SECRET_KEY`. T
 python backend/app.py
 ```
 
-Open `http://127.0.0.1:5000/admin.html`. Set `COOKIE_SECURE=1` when using HTTPS. Never commit `backend/.env` or the SQLite database.
+Open `http://127.0.0.1:5000/admin.html`. Set `COOKIE_SECURE=1` when using HTTPS. Never commit `backend/.env` or the SQLite database. The database contains enquiry personal data and SMTP configuration, so keep it private and back it up securely.
 
 ## Threat report map
 
@@ -70,7 +70,7 @@ Then visit `http://localhost:8081`.
 
 ## Contact configuration
 
-Contact details can be managed in the backend **Settings** section. `assets/js/config.js` remains the static fallback.
+Contact details and SMTP delivery can be managed in the backend **Settings** section. Add the SMTP host, port, sender, authentication details, and one or more recipient emails. The contact form stores each enquiry in SQLite and attempts delivery to every configured recipient. The SMTP password is write-only and is never returned by the API; leave it blank when editing to preserve the existing password. Enquiry records and mail settings are available only to admins. `assets/js/config.js` remains the static fallback for displayed contact details.
 
 ```js
 window.MYSTICYBERS_CONFIG = {
@@ -111,6 +111,8 @@ backend/
   auth.py
   content.py
   threats.py
+  enquiries.py
+  mailer.py
   requirements.txt
   test_app.py
   .env.example

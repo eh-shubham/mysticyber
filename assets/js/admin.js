@@ -91,6 +91,8 @@ const elements = {
   identityEmail: document.querySelector('#admin-user-email'),
   teamPanel: document.querySelector('#team-panel'),
   activityPanel: document.querySelector('#activity-panel'),
+  enquiriesPanel: document.querySelector('#enquiries-panel'),
+  enquiryList: document.querySelector('#enquiry-list'),
   userList: document.querySelector('#user-list'),
   activityList: document.querySelector('#activity-list'),
   addUserButton: document.querySelector('#add-user-button'),
@@ -110,6 +112,7 @@ let content = null;
 let currentUser = null;
 let users = [];
 let activities = [];
+let enquiries = [];
 let currentSection = 'services';
 let editingId = null;
 let csrfToken = '';
@@ -142,10 +145,10 @@ function applyRoleAccess() {
   if (elements.roleBadge) elements.roleBadge.textContent = currentUser ? `${currentUser.role} access` : 'Secure backend';
   if (elements.identityEmail) elements.identityEmail.textContent = currentUser?.email || '';
   elements.tabs.forEach((tab) => {
-    const restricted = ['settings', 'team', 'activity'].includes(tab.dataset.section);
+    const restricted = ['settings', 'team', 'activity', 'enquiries'].includes(tab.dataset.section);
     tab.hidden = restricted && !admin;
   });
-  if (!admin && ['settings', 'team', 'activity'].includes(currentSection)) currentSection = 'services';
+  if (!admin && ['settings', 'team', 'activity', 'enquiries'].includes(currentSection)) currentSection = 'services';
 }
 
 function showLogin(message = '') {
@@ -153,6 +156,7 @@ function showLogin(message = '') {
   content = null;
   users = [];
   activities = [];
+  enquiries = [];
   currentSection = 'services';
   elements.dashboard.hidden = true;
   elements.loginPanel.hidden = false;
@@ -319,6 +323,8 @@ function populateSettings() {
     if (input.type === 'checkbox') input.checked = value === true || value === 1 || value === '1';
     else input.value = value ?? '';
   });
+  const passwordInput = elements.settingsForm.elements.namedItem('smtpPassword');
+  if (passwordInput) passwordInput.value = '';
 }
 
 function renderCurrentSection() {
@@ -327,11 +333,13 @@ function renderCurrentSection() {
   const isSettings = currentSection === 'settings';
   const isTeam = currentSection === 'team';
   const isActivity = currentSection === 'activity';
+  const isEnquiries = currentSection === 'enquiries';
   const isContent = Boolean(sectionConfig[currentSection]);
   elements.contentPanel.hidden = !isContent;
   elements.settingsPanel.hidden = !isSettings;
   elements.teamPanel.hidden = !isTeam;
   elements.activityPanel.hidden = !isActivity;
+  elements.enquiriesPanel.hidden = !isEnquiries;
   elements.addButton.hidden = !isContent || !canEditContent();
   elements.tabs.forEach((tab) => tab.setAttribute('aria-pressed', String(tab.dataset.section === currentSection)));
   if (isSettings) {
@@ -344,6 +352,10 @@ function renderCurrentSection() {
   }
   if (isActivity) {
     loadActivity().catch((error) => showToast(error.message));
+    return;
+  }
+  if (isEnquiries) {
+    loadEnquiries().catch((error) => showToast(error.message));
     return;
   }
   if (!isContent) {
@@ -527,6 +539,81 @@ async function loadActivity() {
   renderActivity();
 }
 
+function createEnquiryCard(enquiry) {
+  const card = document.createElement('article');
+  card.className = 'admin-item enquiry-item';
+  const body = document.createElement('div');
+  const title = document.createElement('h3');
+  title.textContent = `${enquiry.name} · ${enquiry.service}`;
+  const meta = document.createElement('p');
+  meta.textContent = `${enquiry.email}${enquiry.company ? ` · ${enquiry.company}` : ''} · ${enquiry.createdAt}`;
+  const message = document.createElement('p');
+  message.className = 'enquiry-message';
+  message.textContent = enquiry.message;
+  const delivery = document.createElement('p');
+  delivery.className = 'enquiry-delivery';
+  delivery.textContent = `${enquiry.status} · Email ${enquiry.emailStatus}${enquiry.emailError ? ` · ${enquiry.emailError}` : ''}`;
+  body.append(title, meta, message, delivery);
+  const actions = document.createElement('div');
+  actions.className = 'admin-item-actions';
+  const statusButton = document.createElement('button');
+  statusButton.className = 'admin-icon-button';
+  statusButton.type = 'button';
+  statusButton.textContent = enquiry.status === 'read' ? 'Mark new' : 'Mark read';
+  statusButton.addEventListener('click', () => changeEnquiryStatus(enquiry));
+  const resendButton = document.createElement('button');
+  resendButton.className = 'admin-icon-button';
+  resendButton.type = 'button';
+  resendButton.textContent = 'Resend email';
+  resendButton.addEventListener('click', () => resendEnquiry(enquiry));
+  actions.append(statusButton, resendButton);
+  card.append(body, actions);
+  return card;
+}
+
+function renderEnquiries() {
+  elements.enquiryList.replaceChildren();
+  if (!enquiries.length) {
+    const empty = document.createElement('div');
+    empty.className = 'admin-empty';
+    empty.textContent = 'No enquiries yet.';
+    elements.enquiryList.append(empty);
+    return;
+  }
+  enquiries.forEach((enquiry) => elements.enquiryList.append(createEnquiryCard(enquiry)));
+}
+
+async function loadEnquiries() {
+  const data = await apiFetch(`${API_BASE}/admin/enquiries`);
+  enquiries = data.enquiries || [];
+  renderEnquiries();
+}
+
+async function changeEnquiryStatus(enquiry) {
+  const status = enquiry.status === 'read' ? 'new' : 'read';
+  try {
+    await apiFetch(`${API_BASE}/admin/enquiries/${enquiry.id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status })
+    });
+    await loadEnquiries();
+    showToast(`Enquiry marked ${status}.`);
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
+async function resendEnquiry(enquiry) {
+  if (!window.confirm(`Resend the enquiry from ${enquiry.email}?`)) return;
+  try {
+    await apiFetch(`${API_BASE}/admin/enquiries/${enquiry.id}/resend`, { method: 'POST' });
+    await loadEnquiries();
+    showToast('Enquiry email sent.');
+  } catch (error) {
+    showToast(error.message);
+  }
+}
+
 elements.tabs.forEach((tab) => {
   tab.addEventListener('click', () => {
     currentSection = tab.dataset.section;
@@ -615,8 +702,18 @@ elements.settingsForm.addEventListener('submit', async (event) => {
     officeHours: String(data.get('officeHours') || '').trim(),
     threatMapEnabled: String(data.get('threatMapEnabled') || '1'),
     threatRefreshSeconds: String(data.get('threatRefreshSeconds') || '300'),
-    threatMaxEvents: String(data.get('threatMaxEvents') || '100')
+    threatMaxEvents: String(data.get('threatMaxEvents') || '100'),
+    smtpHost: String(data.get('smtpHost') || '').trim(),
+    smtpPort: String(data.get('smtpPort') || '587').trim(),
+    smtpUsername: String(data.get('smtpUsername') || '').trim(),
+    smtpFromEmail: String(data.get('smtpFromEmail') || '').trim(),
+    smtpFromName: String(data.get('smtpFromName') || '').trim(),
+    smtpRecipients: String(data.get('smtpRecipients') || '').trim(),
+    smtpUseTls: data.get('smtpUseTls') ? '1' : '0',
+    smtpUseSsl: data.get('smtpUseSsl') ? '1' : '0'
   };
+  const smtpPassword = String(data.get('smtpPassword') || '');
+  if (smtpPassword) settings.smtpPassword = smtpPassword;
   try {
     content.settings = await apiFetch(`${API_BASE}/admin/settings`, { method: 'PUT', body: JSON.stringify(settings) });
     populateSettings();

@@ -404,6 +404,30 @@
   overflow-wrap: anywhere;
 }
 
+.admin-subheading h3 {
+  margin-bottom: 4px;
+  font-size: 1.05rem;
+}
+
+.admin-subheading p,
+.admin-help {
+  margin-bottom: 0;
+  color: var(--subtle);
+  font-size: 0.8rem;
+}
+
+.enquiry-message {
+  max-height: 180px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.enquiry-delivery {
+  color: var(--subtle);
+  font-size: 0.78rem !important;
+}
+
 @media (max-width: 760px) {
   .admin-identity {
     align-items: flex-start;

@@ -13,7 +13,7 @@ from flask import Blueprint, Flask, abort, current_app, g, jsonify, request, sen
 from werkzeug.security import check_password_hash, generate_password_hash
 
 try:
-    from .content import COLLECTIONS, DEFAULT_CONTENT, clean_item, clean_settings
+    from .content import COLLECTIONS, DEFAULT_CONTENT, PUBLIC_SETTING_FIELDS, clean_item, clean_settings
     from .auth import (
         create_user as create_user_record,
         get_user_by_email,
@@ -27,8 +27,18 @@ try:
         update_user as update_user_record,
     )
     from .threats import get_threat_feed
+    from .enquiries import (
+        create_enquiry as create_enquiry_record,
+        get_enquiry,
+        init_enquiries_db,
+        list_enquiries,
+        public_enquiry,
+        update_enquiry_delivery,
+        update_enquiry_status,
+    )
+    from .mailer import deliver_enquiry
 except ImportError:
-    from content import COLLECTIONS, DEFAULT_CONTENT, clean_item, clean_settings
+    from content import COLLECTIONS, DEFAULT_CONTENT, PUBLIC_SETTING_FIELDS, clean_item, clean_settings
     from auth import (
         create_user as create_user_record,
         get_user_by_email,
@@ -42,6 +52,16 @@ except ImportError:
         update_user as update_user_record,
     )
     from threats import get_threat_feed
+    from enquiries import (
+        create_enquiry as create_enquiry_record,
+        get_enquiry,
+        init_enquiries_db,
+        list_enquiries,
+        public_enquiry,
+        update_enquiry_delivery,
+        update_enquiry_status,
+    )
+    from mailer import deliver_enquiry
 
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC_ASSET_SUFFIXES = {
@@ -66,6 +86,8 @@ load_env()
 bp = Blueprint("api", __name__, url_prefix="/api")
 LOGIN_ATTEMPTS = {}
 LOGIN_LOCK = threading.Lock()
+ENQUIRY_ATTEMPTS = {}
+ENQUIRY_LOCK = threading.Lock()
 
 
 def get_db():
@@ -103,6 +125,7 @@ def init_db():
         """
     )
     init_auth_db(db, os.environ.get("ADMIN_EMAIL", ""), current_app.config.get("ADMIN_PASSWORD_HASH"))
+    init_enquiries_db(db)
     seeded = db.execute("SELECT value FROM meta WHERE key = 'seeded'").fetchone()
     if seeded is None:
         for collection in COLLECTIONS:
@@ -170,10 +193,34 @@ def save_settings(settings):
     db.commit()
 
 
+def public_settings():
+    settings = get_settings()
+    return {field: settings.get(field, "") for field in PUBLIC_SETTING_FIELDS}
+
+
+def admin_settings(settings=None):
+    settings = get_settings() if settings is None else settings
+    result = dict(settings)
+    password = result.pop("smtpPassword", "")
+    result["smtpPasswordSet"] = bool(password)
+    return result
+
+
+def content_collections():
+    return {collection: get_collection(collection) for collection in COLLECTIONS}
+
+
 def public_content():
     return {
-        "settings": get_settings(),
-        **{collection: get_collection(collection) for collection in COLLECTIONS}
+        "settings": public_settings(),
+        **content_collections()
+    }
+
+
+def admin_content_data(include_mail=False):
+    return {
+        "settings": admin_settings() if include_mail else public_settings(),
+        **content_collections()
     }
 
 
@@ -219,6 +266,24 @@ def record_failed_login(ip):
 def clear_failed_logins(ip):
     with LOGIN_LOCK:
         LOGIN_ATTEMPTS.pop(ip, None)
+
+
+def enquiry_allowed(ip):
+    with ENQUIRY_LOCK:
+        now = time.time()
+        attempts = [value for value in ENQUIRY_ATTEMPTS.get(ip, []) if now - value < 900]
+        ENQUIRY_ATTEMPTS[ip] = attempts
+        return len(attempts) < 5
+
+
+def record_enquiry_attempt(ip):
+    with ENQUIRY_LOCK:
+        ENQUIRY_ATTEMPTS.setdefault(ip, []).append(time.time())
+
+
+def reset_enquiry_rate_limits():
+    with ENQUIRY_LOCK:
+        ENQUIRY_ATTEMPTS.clear()
 
 
 @bp.before_request
@@ -297,10 +362,43 @@ def public_threats_route():
     return jsonify(get_threat_feed(get_settings()))
 
 
+@bp.post("/public/enquiries")
+def public_enquiry_route():
+    ip = request.remote_addr or "unknown"
+    if not enquiry_allowed(ip):
+        return jsonify(error="Too many enquiries. Please try again later."), 429
+    record_enquiry_attempt(ip)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="JSON object required"), 400
+    if data.get("website"):
+        return jsonify(ok=True, message="Thank you. Your enquiry has been received."), 201
+    db = get_db()
+    try:
+        enquiry = create_enquiry_record(db, data)
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    try:
+        deliver_enquiry(get_settings(), enquiry)
+        email_status = "sent"
+        email_error = ""
+    except Exception:
+        email_status = "failed"
+        email_error = "Email delivery failed. Check the admin mail settings."
+    enquiry = update_enquiry_delivery(db, enquiry["id"], email_status, email_error)
+    sent = email_status == "sent"
+    message = (
+        "Thank you. Your enquiry has been sent to our team."
+        if sent else
+        "Your enquiry was saved, but email notification is delayed. Please try again later."
+    )
+    return jsonify(ok=True, enquiryId=enquiry["id"], emailSent=sent, message=message), 201 if sent else 202
+
+
 @bp.get("/admin/content")
 @role_required("admin", "editor", "viewer")
 def admin_content():
-    return jsonify(public_content())
+    return jsonify(admin_content_data(include_mail=g.current_user["role"] == "admin"))
 
 
 @bp.post("/admin/content/<collection>")
@@ -350,14 +448,66 @@ def remove_content_item(collection, item_id):
 @bp.put("/admin/settings")
 @role_required("admin")
 def update_settings():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="Settings must be an object"), 400
+    merged = get_settings()
+    for key, value in data.items():
+        if key == "smtpPassword" and not value:
+            continue
+        merged[key] = value
     try:
-        settings = clean_settings(request.get_json(silent=True) or {})
+        settings = clean_settings(merged)
     except ValueError as error:
         return jsonify(error=str(error)), 400
     save_settings(settings)
     record_audit(get_db(), g.current_user["email"], "settings_updated", "settings")
     get_db().commit()
-    return jsonify(settings)
+    return jsonify(admin_settings(settings))
+
+
+@bp.get("/admin/enquiries")
+@role_required("admin")
+def admin_enquiries():
+    return jsonify(enquiries=list_enquiries(get_db(), 100))
+
+
+@bp.put("/admin/enquiries/<int:enquiry_id>")
+@role_required("admin")
+def admin_update_enquiry(enquiry_id):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="Enquiry must be an object"), 400
+    try:
+        enquiry = update_enquiry_status(get_db(), enquiry_id, data.get("status"))
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    if enquiry is None:
+        return jsonify(error="Enquiry not found"), 404
+    record_audit(get_db(), g.current_user["email"], "enquiry_updated", str(enquiry_id))
+    get_db().commit()
+    return jsonify(enquiry=public_enquiry(enquiry))
+
+
+@bp.post("/admin/enquiries/<int:enquiry_id>/resend")
+@role_required("admin")
+def admin_resend_enquiry(enquiry_id):
+    enquiry = get_enquiry(get_db(), enquiry_id)
+    if enquiry is None:
+        return jsonify(error="Enquiry not found"), 404
+    try:
+        deliver_enquiry(get_settings(), enquiry)
+    except Exception:
+        enquiry = update_enquiry_delivery(
+            get_db(), enquiry_id, "failed", "Email delivery failed. Check the admin mail settings."
+        )
+        record_audit(get_db(), g.current_user["email"], "enquiry_email_failed", str(enquiry_id))
+        get_db().commit()
+        return jsonify(error="Email delivery failed. Check the admin mail settings."), 502
+    enquiry = update_enquiry_delivery(get_db(), enquiry_id, "sent", "")
+    record_audit(get_db(), g.current_user["email"], "enquiry_email_sent", str(enquiry_id))
+    get_db().commit()
+    return jsonify(enquiry=public_enquiry(enquiry), emailSent=True)
 
 
 @bp.get("/admin/users")
@@ -444,6 +594,12 @@ def create_app(test_config=None):
 
     with app.app_context():
         init_db()
+    database_path = Path(app.config["DATABASE"])
+    if str(database_path) != ":memory:":
+        try:
+            database_path.chmod(0o600)
+        except OSError:
+            pass
 
     @app.after_request
     def security_headers(response):
@@ -459,7 +615,7 @@ def create_app(test_config=None):
         )
         if request.is_secure:
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-        if request.path.startswith("/api/admin/") or request.path in {"/api/public/content", "/api/public/threats"}:
+        if request.path.startswith("/api/admin/") or request.path in {"/api/public/content", "/api/public/threats", "/api/public/enquiries"}:
             response.headers.setdefault("Cache-Control", "no-store")
         return response
 

@@ -85,6 +85,7 @@
             <button class="admin-tab" type="button" data-section="protected" aria-pressed="false">Protected</button>
             <button class="admin-tab" type="button" data-section="posts" aria-pressed="false">Blog</button>
             <button class="admin-tab" type="button" data-section="gallery" aria-pressed="false">Gallery</button>
+            <button class="admin-tab" type="button" data-section="enquiries" aria-pressed="false">Enquiries</button>
             <button class="admin-tab" type="button" data-section="settings" aria-pressed="false">Settings</button>
             <button class="admin-tab" type="button" data-section="team" aria-pressed="false">Team</button>
             <button class="admin-tab" type="button" data-section="activity" aria-pressed="false">Activity</button>
@@ -138,6 +139,47 @@
                 <label for="setting-officeHours">Office hours</label>
                 <input id="setting-officeHours" name="officeHours" type="text">
               </div>
+              <div class="form-field form-field-full admin-subheading">
+                <h3>Email delivery</h3>
+                <p>Configure SMTP delivery and all enquiry recipients from this panel.</p>
+              </div>
+              <div class="form-field">
+                <label for="setting-smtpHost">SMTP host</label>
+                <input id="setting-smtpHost" name="smtpHost" type="text" placeholder="smtp.example.com" autocomplete="off">
+              </div>
+              <div class="form-field">
+                <label for="setting-smtpPort">SMTP port</label>
+                <input id="setting-smtpPort" name="smtpPort" type="number" min="1" max="65535" value="587" required>
+              </div>
+              <div class="form-field">
+                <label for="setting-smtpUsername">SMTP username</label>
+                <input id="setting-smtpUsername" name="smtpUsername" type="text" autocomplete="off">
+              </div>
+              <div class="form-field">
+                <label for="setting-smtpPassword">SMTP password</label>
+                <input id="setting-smtpPassword" name="smtpPassword" type="password" autocomplete="new-password" placeholder="Leave blank to keep current password">
+                <small>Write-only. The password is never returned by the API.</small>
+              </div>
+              <div class="form-field">
+                <label for="setting-smtpFromEmail">From email</label>
+                <input id="setting-smtpFromEmail" name="smtpFromEmail" type="email" autocomplete="off">
+              </div>
+              <div class="form-field">
+                <label for="setting-smtpFromName">From name</label>
+                <input id="setting-smtpFromName" name="smtpFromName" type="text" autocomplete="off">
+              </div>
+              <div class="form-field form-field-full">
+                <label for="setting-smtpRecipients">Recipient emails</label>
+                <textarea id="setting-smtpRecipients" name="smtpRecipients" placeholder="one@example.com, two@example.com"></textarea>
+                <small>Separate multiple recipients with commas or new lines. Maximum 20.</small>
+              </div>
+              <div class="form-field form-checkbox">
+                <label for="setting-smtpUseTls"><input id="setting-smtpUseTls" name="smtpUseTls" type="checkbox"> Use STARTTLS</label>
+              </div>
+              <div class="form-field form-checkbox">
+                <label for="setting-smtpUseSsl"><input id="setting-smtpUseSsl" name="smtpUseSsl" type="checkbox"> Use SSL</label>
+              </div>
+              <p class="form-field-full admin-help">Use either STARTTLS or SSL, not both. Enquiry records and mail settings are visible only to admins.</p>
               <div class="form-field">
                 <label for="setting-threatMapEnabled">Threat map</label>
                 <select id="setting-threatMapEnabled" name="threatMapEnabled">
@@ -156,6 +198,16 @@
             </div>
             <button class="btn btn-primary" type="submit">Save settings</button>
           </form>
+        </section>
+
+        <section class="admin-panel" id="enquiries-panel" aria-labelledby="enquiries-title" hidden>
+          <div class="admin-panel-header">
+            <div>
+              <h2 id="enquiries-title">Enquiries</h2>
+              <p>Review contact form submissions, read status, and email delivery.</p>
+            </div>
+          </div>
+          <div class="admin-list" id="enquiry-list" aria-live="polite"></div>
         </section>
 
         <section class="admin-panel" id="team-panel" aria-labelledby="team-title" hidden>

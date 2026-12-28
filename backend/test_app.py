@@ -10,13 +10,23 @@ os.environ["ADMIN_EMAIL"] = "admin@example.com"
 os.environ["ADMIN_PASSWORD"] = "StrongPass123!"
 os.environ["SECRET_KEY"] = "test-secret"
 
-from backend.app import create_app, get_collection
+from backend.app import create_app, get_collection, reset_enquiry_rate_limits
+from backend.mailer import deliver_enquiry
 from backend.threats import get_threat_feed, normalize_events, reset_cache
 from werkzeug.security import generate_password_hash
+
+ENQUIRY_PAYLOAD = {
+    "name": "Test Visitor",
+    "email": "visitor@example.com",
+    "company": "Example Company",
+    "service": "VAPT",
+    "message": "We need a vulnerability assessment for our web application."
+}
 
 
 class BackendTest(unittest.TestCase):
     def setUp(self):
+        reset_enquiry_rate_limits()
         database = str(Path(TEMP_DIR) / f"{self._testMethodName}.db")
         self.app = create_app({
             "TESTING": True,
@@ -272,6 +282,8 @@ class BackendTest(unittest.TestCase):
         editor_client = self.app.test_client()
         editor_token = self.login_client(editor_client, "editor@example.com", "StrongPass123!")
         self.assertEqual(editor_client.get("/api/admin/content").status_code, 200)
+        self.assertNotIn("smtpHost", editor_client.get("/api/admin/content").get_json()["settings"])
+        self.assertEqual(editor_client.get("/api/admin/enquiries").status_code, 403)
         created = editor_client.post(
             "/api/admin/content/partners",
             json={"name": "Editor Partner", "url": "https://example.com/", "logo": "assets/images/logo-mark.svg"},
@@ -287,6 +299,8 @@ class BackendTest(unittest.TestCase):
         viewer_client = self.app.test_client()
         viewer_token = self.login_client(viewer_client, "viewer@example.com", "StrongPass123!")
         self.assertEqual(viewer_client.get("/api/admin/content").status_code, 200)
+        self.assertNotIn("smtpHost", viewer_client.get("/api/admin/content").get_json()["settings"])
+        self.assertEqual(viewer_client.get("/api/admin/enquiries").status_code, 403)
         self.assertEqual(
             viewer_client.post("/api/admin/content/partners", json={}, headers={"X-CSRF-Token": viewer_token}).status_code,
             403,
@@ -325,6 +339,129 @@ class BackendTest(unittest.TestCase):
             self.client.delete(f"/api/admin/users/{admin_id}", headers={"X-CSRF-Token": token}).status_code,
             400,
         )
+
+    def test_enquiry_submission_and_admin_management(self):
+        token = self.login()
+        with patch("backend.app.deliver_enquiry") as deliver:
+            response = self.client.post("/api/public/enquiries", json=ENQUIRY_PAYLOAD)
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.get_json()["emailSent"])
+        deliver.assert_called_once()
+        enquiry_id = response.get_json()["enquiryId"]
+        invalid = self.client.post("/api/public/enquiries", json={**ENQUIRY_PAYLOAD, "email": "invalid"})
+        self.assertEqual(invalid.status_code, 400)
+        admin = self.client.get("/api/admin/enquiries")
+        self.assertEqual(admin.status_code, 200)
+        self.assertEqual(len(admin.get_json()["enquiries"]), 1)
+        updated = self.client.put(
+            f"/api/admin/enquiries/{enquiry_id}", json={"status": "read"}, headers={"X-CSRF-Token": token}
+        )
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.get_json()["enquiry"]["status"], "read")
+
+    def test_enquiry_delivery_failure_and_resend(self):
+        token = self.login()
+        with patch("backend.app.deliver_enquiry", side_effect=RuntimeError("SMTP offline")):
+            response = self.client.post("/api/public/enquiries", json=ENQUIRY_PAYLOAD)
+        self.assertEqual(response.status_code, 202)
+        self.assertFalse(response.get_json()["emailSent"])
+        enquiry_id = response.get_json()["enquiryId"]
+        admin = self.client.get("/api/admin/enquiries").get_json()["enquiries"][0]
+        self.assertEqual(admin["emailStatus"], "failed")
+        with patch("backend.app.deliver_enquiry") as deliver:
+            resent = self.client.post(
+                f"/api/admin/enquiries/{enquiry_id}/resend", headers={"X-CSRF-Token": token}
+            )
+        self.assertEqual(resent.status_code, 200)
+        self.assertTrue(resent.get_json()["emailSent"])
+        deliver.assert_called_once()
+        self.assertEqual(resent.get_json()["enquiry"]["emailStatus"], "sent")
+
+    def test_mail_settings_are_private_and_password_is_write_only(self):
+        token = self.login()
+        password = "MailSecret123!"
+        response = self.client.put(
+            "/api/admin/settings",
+            json={
+                "smtpHost": "smtp.example.com",
+                "smtpPort": "587",
+                "smtpUsername": "mailer",
+                "smtpPassword": password,
+                "smtpFromEmail": "website@example.com",
+                "smtpFromName": "Mysticyber",
+                "smtpRecipients": "one@example.com, two@example.com",
+                "smtpUseTls": "1",
+                "smtpUseSsl": "0",
+            },
+            headers={"X-CSRF-Token": token},
+        )
+        self.assertEqual(response.status_code, 200)
+        body = response.get_json()
+        self.assertNotIn("smtpPassword", body)
+        self.assertTrue(body["smtpPasswordSet"])
+        self.assertNotIn(password, response.get_data(as_text=True))
+        public = self.client.get("/api/public/content").get_json()["settings"]
+        for field in ("smtpHost", "smtpPassword", "smtpUsername", "smtpRecipients"):
+            self.assertNotIn(field, public)
+        admin = self.client.get("/api/admin/content").get_json()["settings"]
+        self.assertEqual(admin["smtpHost"], "smtp.example.com")
+        self.assertNotIn("smtpPassword", admin)
+        preserved = self.client.put(
+            "/api/admin/settings", json={"smtpPassword": ""}, headers={"X-CSRF-Token": token}
+        )
+        self.assertEqual(preserved.status_code, 200)
+        self.assertTrue(preserved.get_json()["smtpPasswordSet"])
+        invalid = self.client.put(
+            "/api/admin/settings", json={"smtpRecipients": "not-an-email"}, headers={"X-CSRF-Token": token}
+        )
+        self.assertEqual(invalid.status_code, 400)
+
+    def test_mailer_sends_to_multiple_recipients(self):
+        settings = {
+            "smtpHost": "smtp.example.com",
+            "smtpPort": "587",
+            "smtpUsername": "",
+            "smtpPassword": "",
+            "smtpFromEmail": "website@example.com",
+            "smtpFromName": "Mysticyber",
+            "smtpRecipients": "one@example.com, two@example.com",
+            "smtpUseTls": "0",
+            "smtpUseSsl": "0",
+        }
+        enquiry = {
+            "id": 7,
+            "name": "Test Visitor",
+            "email": "visitor@example.com",
+            "company": "Example Company",
+            "service": "VAPT",
+            "message": "Please contact me about a security assessment.",
+            "created_at": "2026-12-28T00:00:00+00:00",
+        }
+        with patch("backend.mailer.smtplib.SMTP") as smtp:
+            server = smtp.return_value
+            server.send_message.return_value = {}
+            deliver_enquiry(settings, enquiry)
+            server.send_message.assert_called_once()
+            args, kwargs = server.send_message.call_args
+            self.assertEqual(kwargs["to_addrs"], ["one@example.com", "two@example.com"])
+            self.assertEqual(args[0]["Reply-To"], "visitor@example.com")
+
+    def test_enquiry_rate_limit_and_honeypot(self):
+        with patch("backend.app.deliver_enquiry"):
+            for _ in range(5):
+                self.assertEqual(self.client.post("/api/public/enquiries", json=ENQUIRY_PAYLOAD).status_code, 201)
+            self.assertEqual(self.client.post("/api/public/enquiries", json=ENQUIRY_PAYLOAD).status_code, 429)
+        reset_enquiry_rate_limits()
+        with patch("backend.app.deliver_enquiry") as deliver:
+            response = self.client.post("/api/public/enquiries", json={**ENQUIRY_PAYLOAD, "website": "spam"})
+        self.assertEqual(response.status_code, 201)
+        deliver.assert_not_called()
+        token = self.login()
+        enquiries = self.client.get("/api/admin/enquiries").get_json()["enquiries"]
+        self.assertEqual(len(enquiries), 5)
+        self.assertEqual(self.client.put(
+            f"/api/admin/enquiries/{enquiries[0]['id']}", json={"status": "invalid"}, headers={"X-CSRF-Token": token}
+        ).status_code, 400)
 
     def test_threat_feed_normalization_cache_and_failures(self):
         reset_cache()
