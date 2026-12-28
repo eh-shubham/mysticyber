@@ -45,6 +45,24 @@ const defaultContent = {
       title: 'Cybersecurity Training',
       description: 'Hands-on learning for IT, engineering, and security teams to build practical defensive and technical skills.',
       link: 'training.html#cybersecurity'
+    },
+    {
+      id: 'service-dark-web',
+      title: 'Dark & Deep Web Monitoring',
+      description: 'Monitor leaked credentials, brand mentions, and exposed data with clear alerts and practical guidance.',
+      link: 'services.html#dark-web'
+    },
+    {
+      id: 'service-cloud-security',
+      title: 'Cloud Security Assessment',
+      description: 'Review cloud configurations, access controls, and workloads to reduce misconfiguration risk.',
+      link: 'services.html#cloud-security'
+    },
+    {
+      id: 'service-incident-response',
+      title: 'Incident Response',
+      description: 'Prepare for and respond to security incidents with containment, investigation, and recovery guidance.',
+      link: 'services.html#incident-response'
     }
   ],
   partners: [
@@ -95,6 +113,57 @@ const defaultContent = {
       industry: 'Consumer & Commerce',
       description: 'Security for ecommerce storefronts, customer data, and digital commerce operations.'
     }
+  ],
+  posts: [
+    {
+      id: 'post-password',
+      title: 'What makes a strong password?',
+      category: 'Password security',
+      readTime: '1 min read',
+      content: 'Use a long password that you do not use anywhere else. A password manager makes it easy to remember.'
+    },
+    {
+      id: 'post-phishing',
+      title: 'How to avoid phishing messages?',
+      category: 'Online safety',
+      readTime: '1 min read',
+      content: 'If a message creates pressure or urgency, check the sender first. Open the official website instead of clicking the link.'
+    },
+    {
+      id: 'post-updates',
+      title: 'Why software updates are important?',
+      category: 'Software security',
+      readTime: '1 min read',
+      content: 'Updates fix security bugs. Keep your phone, laptop, and apps updated regularly.'
+    },
+    {
+      id: 'post-public-wifi',
+      title: 'Be careful on public Wi-Fi',
+      category: 'Network safety',
+      readTime: '1 min read',
+      content: 'Avoid banking or sensitive work on public Wi-Fi. Use a trusted hotspot if it is necessary.'
+    },
+    {
+      id: 'post-otp',
+      title: 'Never share your OTP',
+      category: 'Account security',
+      readTime: '1 min read',
+      content: 'OTP is only for your own login. Do not share it with any caller or message.'
+    },
+    {
+      id: 'post-backup',
+      title: 'Why backups are important?',
+      category: 'Data protection',
+      readTime: '1 min read',
+      content: 'Backups protect you from ransomware and data loss. Keep important files backed up regularly.'
+    },
+    {
+      id: 'post-work-device',
+      title: 'Keep personal work away from work devices',
+      category: 'Work security',
+      readTime: '1 min read',
+      content: 'Avoid personal logins and unknown apps on work devices. Follow your company security rules.'
+    }
   ]
 };
 
@@ -131,6 +200,17 @@ const sectionConfig = {
       { name: 'industry', label: 'Industry', type: 'text', required: false, full: true },
       { name: 'description', label: 'Description', type: 'textarea', required: false, full: true }
     ]
+  },
+  posts: {
+    title: 'Security blog',
+    singular: 'briefing',
+    description: 'Manage the short security briefings shown on the blog page.',
+    fields: [
+      { name: 'title', label: 'Title', type: 'text', required: true, full: true },
+      { name: 'category', label: 'Category', type: 'text', required: true, full: true },
+      { name: 'readTime', label: 'Read time', type: 'text', required: true, full: true, placeholder: '1 min read' },
+      { name: 'content', label: 'Briefing', type: 'textarea', required: true, full: true }
+    ]
   }
 };
 
@@ -156,7 +236,8 @@ const elements = {
   toast: document.querySelector('#admin-toast'),
   statServices: document.querySelector('#stat-services'),
   statPartners: document.querySelector('#stat-partners'),
-  statProtected: document.querySelector('#stat-protected')
+  statProtected: document.querySelector('#stat-protected'),
+  statBlog: document.querySelector('#stat-blog')
 };
 
 let currentSection = 'services';
@@ -178,7 +259,9 @@ function loadContent() {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (!stored) return cloneDefaultContent();
     const parsed = JSON.parse(stored);
-    return isValidContent(parsed) ? parsed : cloneDefaultContent();
+    if (!isValidContent(parsed)) return cloneDefaultContent();
+    if (!Array.isArray(parsed.posts)) parsed.posts = cloneDefaultContent().posts;
+    return parsed;
   } catch {
     return cloneDefaultContent();
   }
@@ -203,6 +286,7 @@ function updateStats() {
   elements.statServices.textContent = content.services.length;
   elements.statPartners.textContent = content.partners.length;
   elements.statProtected.textContent = content.protected.length;
+  elements.statBlog.textContent = content.posts.length;
 }
 
 function persistContent(message) {
@@ -225,16 +309,18 @@ function createItemCard(item) {
   title.textContent = item.title || item.name || 'Untitled';
   body.append(title);
 
-  if (item.description) {
-    const description = document.createElement('p');
-    description.textContent = item.description;
-    body.append(description);
+  const description = item.description || item.content;
+  if (description) {
+    const descriptionElement = document.createElement('p');
+    descriptionElement.textContent = description;
+    body.append(descriptionElement);
   }
 
-  if (item.industry) {
-    const industry = document.createElement('p');
-    industry.textContent = item.industry;
-    body.append(industry);
+  const meta = item.industry || item.category;
+  if (meta) {
+    const metaElement = document.createElement('p');
+    metaElement.textContent = item.category && item.readTime ? `${meta} · ${item.readTime}` : meta;
+    body.append(metaElement);
   }
 
   const linkValue = item.link || item.url;
