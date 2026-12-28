@@ -4,23 +4,29 @@ A responsive, dependency-free website for Mysticyber Technologies LLP, covering 
 
 ## Pages
 
-- `index.html` — Home, training partners, and Who we protect
+- `index.html` — Home, original-illustration gallery, training partners, and Who we protect
 - `about.html` — Company, mission, vision, and values
 - `services.html` — VAPT, SOC, GRC, and IT support
 - `training.html` — Corporate and cybersecurity training
+- `blog.html` — Daily security briefings
 - `contact.html` — Consultation enquiry form
+- `privacy.html` — Privacy Policy for Ahmedabad, Gujarat, India
 - `admin.html` — Local admin content studio
 
 ## Admin content studio
 
 Open `admin.html` to use the local content studio. It supports:
 
-- Adding, editing, and deleting services, training partners, and protected organizations
+- Adding, editing, and deleting services, training partners, protected organizations, and blog briefings
 - Updating company and contact settings
 - Exporting and importing the content model as JSON
 - Resetting the original demo content
 
 Changes are stored in this browser's local storage. The static HTML is not automatically regenerated. This is a local prototype, not a shared production CMS; a backend with authentication and authorization is required for multi-user website management.
+
+## Security blog
+
+`blog.html` rotates a short briefing each day using the visitor's local date. It uses the static posts by default and can use posts saved in the local admin content model.
 
 ## Run locally
 
@@ -57,8 +63,10 @@ assets/
   js/contact.js
   js/main.js
   js/admin.js
+  js/blog.js
   images/logo-mark.svg
   images/hero-security.svg
   images/partners/
   images/protected/
+  images/gallery/
 ```
