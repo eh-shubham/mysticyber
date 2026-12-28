@@ -22,7 +22,7 @@
     'privacy-incident': 'Privacy incident',
     defacement: 'Website defacement'
   };
-  const priorityCountries = new Set(['IN', 'US', 'CA', 'CN', 'RU']);
+  const priorityCountries = new Set(['IN']);
   const countries = new Map();
   const countryPaths = new Map();
   let pointsGroup;
@@ -32,6 +32,7 @@
   let refreshTimer;
   let loading = false;
   let reportsExpanded = false;
+  let filterBeforeExpand = null;
   const phoneQuery = window.matchMedia?.('(max-width: 600px)');
   const tabletQuery = window.matchMedia?.('(max-width: 900px)');
 
@@ -134,8 +135,14 @@
 
   function emptyFilterMessage() {
     return currentFilter === 'priority'
-      ? 'No recent reports for India, USA, Canada, China, or Russia in this feed window. Choose All for global reports.'
+      ? 'No recent reports for India in this feed window. Choose All for global reports.'
       : 'No reports match this filter.';
+  }
+
+  function syncFilterButtons() {
+    filters?.querySelectorAll('button')?.forEach((item) => {
+      item.setAttribute('aria-pressed', String(item.dataset.threatType === currentFilter));
+    });
   }
 
   function filteredEvents() {
@@ -152,6 +159,7 @@
   }
 
   function reportLimit() {
+    if (currentFilter === 'priority') return 1;
     if (phoneQuery?.matches) return 3;
     if (tabletQuery?.matches) return 4;
     return 5;
@@ -163,7 +171,9 @@
     items.forEach((item, index) => {
       item.hidden = !reportsExpanded && index >= limit;
     });
-    const hasMore = items.length > limit;
+    const hasMore = currentFilter === 'priority' && !reportsExpanded
+      ? currentEvents.length > 1
+      : reportsExpanded || items.length > limit;
     if (eventsToggle) {
       eventsToggle.hidden = !hasMore;
       eventsToggle.setAttribute('aria-expanded', String(reportsExpanded && hasMore));
@@ -224,7 +234,8 @@
         countryPaths.get(code)?.classList.add('is-reported');
       });
     });
-    renderEventList(events.slice(0, 8));
+    const listEvents = currentFilter === 'priority' && !reportsExpanded ? events.slice(0, 1) : events;
+    renderEventList(listEvents);
     if (events.length) setMessage('');
   }
 
@@ -284,8 +295,17 @@
   }
 
   eventsToggle?.addEventListener('click', () => {
-    reportsExpanded = !reportsExpanded;
-    updateEventsVisibility();
+    const expanding = !reportsExpanded;
+    if (expanding) {
+      filterBeforeExpand = currentFilter;
+      if (currentFilter === 'priority') currentFilter = 'all';
+    } else {
+      if (filterBeforeExpand === 'priority') currentFilter = 'priority';
+      filterBeforeExpand = null;
+    }
+    reportsExpanded = expanding;
+    syncFilterButtons();
+    renderThreatEvents();
   });
 
   [phoneQuery, tabletQuery].forEach((query) => {
@@ -297,7 +317,9 @@
     const button = event.target.closest('button[data-threat-type]');
     if (!button) return;
     currentFilter = button.dataset.threatType;
-    filters.querySelectorAll('button').forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+    reportsExpanded = false;
+    filterBeforeExpand = null;
+    syncFilterButtons();
     renderThreatEvents();
     if (currentEvents.length && !filteredEvents().length) setMessage(emptyFilterMessage());
     else if (currentEvents.length) setMessage('');
