@@ -11,7 +11,7 @@ function applyConfig() {
   if (config.contactEmail) {
     emailTargets.forEach((target) => {
       target.textContent = config.contactEmail;
-      if (target.tagName === 'A') target.href = `mailto:${config.contactEmail}`;
+      if (target.tagName === 'A') target.href = `mailto:${encodeURIComponent(config.contactEmail)}`;
     });
   }
 
@@ -92,7 +92,7 @@ if (contactForm) {
       return;
     }
 
-    window.location.href = `mailto:${config.contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = `mailto:${encodeURIComponent(config.contactEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     setFormStatus('Your email application should open with the enquiry ready to send.');
   });
 }

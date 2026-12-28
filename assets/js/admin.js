@@ -163,8 +163,27 @@ function updateStats() {
 
 function safeHref(value) {
   const url = String(value || '').trim();
-  if (/^https?:\/\//i.test(url)) return url;
-  if (/^(\/|assets\/|(index|about|services|training|blog|contact|privacy)\.html)/i.test(url)) return url;
+  if (!url || /[\u0000-\u001F\u007F\\]/.test(url)) return '#';
+  if (/^https:\/\//i.test(url)) {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === 'https:' && parsed.hostname && !parsed.username && !parsed.password) return url;
+    } catch {
+      return '#';
+    }
+    return '#';
+  }
+  if (url.startsWith('//')) return '#';
+  const path = url.split(/[?#]/)[0];
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(path);
+  } catch {
+    return '#';
+  }
+  if (decodedPath.split('/').includes('..') || /[\u0000-\u001F\u007F\\]/.test(decodedPath)) return '#';
+  const relative = decodedPath.startsWith('/') ? decodedPath.slice(1) : decodedPath;
+  if (decodedPath === '/' || relative.startsWith('assets/') || /^(index|about|services|training|blog|contact|privacy)\.html$/i.test(relative)) return url;
   return '#';
 }
 

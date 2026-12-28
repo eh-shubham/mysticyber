@@ -1,4 +1,6 @@
 import re
+from pathlib import PurePosixPath
+from urllib.parse import unquote, urlsplit
 
 DEFAULT_CONTENT = {
     "settings": {
@@ -306,13 +308,31 @@ def clean_text(value, field, max_length=5000):
 
 def safe_url(value, field, allow_relative=True):
     url = clean_text(value, field, 500)
+    message = f"{field} must be an HTTPS URL or a safe relative path"
     if not url:
         raise ValueError(f"{field} is required")
-    if re.match(r"^https://", url, re.IGNORECASE):
+    if "\\" in url or any(ord(char) < 32 or ord(char) == 127 for char in url):
+        raise ValueError(message)
+    try:
+        parts = urlsplit(url)
+        hostname = parts.hostname
+    except ValueError:
+        raise ValueError(message) from None
+    if parts.scheme or parts.netloc:
+        if parts.scheme.lower() != "https" or not hostname or parts.username or parts.password:
+            raise ValueError(message)
         return url
-    if allow_relative and re.match(r"^(/|assets/|(index|about|services|training|blog|contact|privacy)\.html)", url, re.IGNORECASE):
+    if not allow_relative or url.startswith("//"):
+        raise ValueError(message)
+    path = parts.path
+    decoded_path = unquote(path)
+    if ".." in PurePosixPath(decoded_path).parts:
+        raise ValueError(message)
+    relative_path = decoded_path[1:] if decoded_path.startswith("/") else decoded_path
+    is_public_page = re.fullmatch(r"(index|about|services|training|blog|contact|privacy)\.html", relative_path, re.IGNORECASE)
+    if decoded_path == "/" or relative_path.startswith("assets/") or is_public_page:
         return url
-    raise ValueError(f"{field} must be an HTTPS URL or a safe relative path")
+    raise ValueError(message)
 
 
 def clean_item(collection, item, item_id=None):
@@ -346,6 +366,8 @@ def clean_item(collection, item, item_id=None):
         cleaned["image"] = safe_url(cleaned["image"], "image")
     if not cleaned["id"]:
         raise ValueError("id is required")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,99}", cleaned["id"]):
+        raise ValueError("id must contain only letters, numbers, underscores, and hyphens")
     return cleaned
 
 
@@ -356,7 +378,7 @@ def clean_settings(settings):
     for field in SETTING_FIELDS:
         cleaned[field] = clean_text(settings.get(field, ""), field, 500)
     email = cleaned["contactEmail"]
-    if email and not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email):
+    if email and (not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email) or re.search(r"[?&#]", email)):
         raise ValueError("contactEmail is invalid")
     if not cleaned["companyName"] or not cleaned["tagline"]:
         raise ValueError("companyName and tagline are required")

@@ -5,8 +5,9 @@ import secrets
 import sqlite3
 import threading
 import time
+from datetime import timedelta
 from functools import wraps
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from flask import Blueprint, Flask, abort, current_app, g, jsonify, request, send_from_directory, session
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -17,6 +18,10 @@ except ImportError:
     from content import COLLECTIONS, DEFAULT_CONTENT, clean_item, clean_settings
 
 ROOT = Path(__file__).resolve().parent.parent
+PUBLIC_ASSET_SUFFIXES = {
+    ".css", ".js", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif",
+    ".ico", ".woff", ".woff2", ".ttf", ".otf"
+}
 
 
 def load_env():
@@ -196,7 +201,9 @@ def login():
     ip = request.remote_addr or "unknown"
     if not login_allowed(ip):
         return jsonify(error="Too many login attempts. Try again later."), 429
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="JSON object required"), 400
     submitted_email = str(data.get("email", "")).strip()
     submitted_password = str(data.get("password", ""))
     valid_email = hmac.compare_digest(submitted_email, expected_email)
@@ -206,6 +213,7 @@ def login():
         return jsonify(error="Invalid email or password"), 401
     clear_failed_logins(ip)
     session.clear()
+    session.permanent = True
     session["admin"] = True
     session["email"] = expected_email
     session["csrf_token"] = secrets.token_urlsafe(32)
@@ -289,9 +297,11 @@ def create_app(test_config=None):
     app.config.from_mapping(
         SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
         DATABASE=os.environ.get("DATABASE_PATH", str(ROOT / "backend" / "mysticyber.db")),
+        MAX_CONTENT_LENGTH=32 * 1024,
         SESSION_COOKIE_HTTPONLY=True,
-        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SAMESITE="Strict",
         SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
+        PERMANENT_SESSION_LIFETIME=timedelta(hours=1),
         ADMIN_PASSWORD_HASH=os.environ.get("ADMIN_PASSWORD_HASH")
         or (generate_password_hash(os.environ["ADMIN_PASSWORD"]) if os.environ.get("ADMIN_PASSWORD") else None)
     )
@@ -308,23 +318,38 @@ def create_app(test_config=None):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+        response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
         response.headers.setdefault(
             "Content-Security-Policy",
-            "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'"
+            "default-src 'self'; img-src 'self' data: https:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'none'"
         )
+        if request.is_secure:
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        if request.path.startswith("/api/admin/") or request.path == "/api/public/content":
+            response.headers.setdefault("Cache-Control", "no-store")
         return response
 
     @app.route("/", defaults={"path": "index.html"})
     @app.route("/<path:path>")
     def serve_static(path):
-        if path.startswith(("api/", "backend/", ".git/")) or path.startswith(".") or path.endswith((".db", ".sqlite", ".pyc")) or path == "requirements.txt":
+        if not path or "\\" in path or "\x00" in path:
             abort(404)
-        target = (ROOT / path).resolve()
-        if ROOT.resolve() not in target.parents and target != ROOT.resolve():
+        relative = PurePosixPath(path)
+        if relative.is_absolute() or any(part in {".", ".."} for part in relative.parts):
             abort(404)
-        if not target.is_file():
+        root = ROOT.resolve()
+        target = (root / relative).resolve()
+        try:
+            target.relative_to(root)
+        except ValueError:
             abort(404)
-        return send_from_directory(str(ROOT), path)
+        is_public_page = target.parent == root and target.suffix == ".html"
+        is_public_asset = (root / "assets").resolve() in target.parents and target.suffix.lower() in PUBLIC_ASSET_SUFFIXES
+        if not target.is_file() or not (is_public_page or is_public_asset):
+            abort(404)
+        return send_from_directory(str(root), target.relative_to(root).as_posix())
 
     return app
 

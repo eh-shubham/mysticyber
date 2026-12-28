@@ -3,57 +3,57 @@
   <desc id="desc">A secured network with connected systems and monitoring panels.</desc>
   <defs>
     <linearGradient id="bg" x1="40" y1="20" x2="600" y2="540" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#0d1b2d"/>
-      <stop offset="1" stop-color="#060c16"/>
+      <stop stop-color="#141414"/>
+      <stop offset="1" stop-color="#020202"/>
     </linearGradient>
     <linearGradient id="accent" x1="220" y1="160" x2="430" y2="410" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#e58e52"/>
-      <stop offset="1" stop-color="#c7a98b"/>
+      <stop stop-color="#ff5912"/>
+      <stop offset="1" stop-color="#ff8a00"/>
     </linearGradient>
     <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="translate(320 280) rotate(90) scale(230)">
-      <stop stop-color="#c7a98b" stop-opacity=".18"/>
-      <stop offset="1" stop-color="#c7a98b" stop-opacity="0"/>
+      <stop stop-color="#ff8a00" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#ff8a00" stop-opacity="0"/>
     </radialGradient>
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M40 0H0v40" fill="none" stroke="#94a3b8" stroke-opacity=".07"/>
+      <path d="M40 0H0v40" fill="none" stroke="#858585" stroke-opacity=".07"/>
     </pattern>
     <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
       <feDropShadow dx="0" dy="12" stdDeviation="18" flood-color="#000" flood-opacity=".35"/>
     </filter>
   </defs>
-  <rect x="8" y="8" width="624" height="544" rx="32" fill="url(#bg)" stroke="#94a3b8" stroke-opacity=".14"/>
+  <rect x="8" y="8" width="624" height="544" rx="32" fill="url(#bg)" stroke="#858585" stroke-opacity=".14"/>
   <rect x="8" y="8" width="624" height="544" rx="32" fill="url(#grid)"/>
   <rect x="8" y="8" width="624" height="544" rx="32" fill="url(#glow)"/>
-  <g fill="none" stroke="#c7a98b" stroke-opacity=".28" stroke-width="2">
+  <g fill="none" stroke="#ff8a00" stroke-opacity=".28" stroke-width="2">
     <path d="M108 142 230 214M532 142 410 214M108 418l122-72M532 418l-122-72M230 214h180M230 346h180"/>
     <path d="m108 142 122 276M532 142 410 418" stroke-dasharray="5 10"/>
   </g>
-  <g fill="#0d1b2d" stroke="#e58e52" stroke-opacity=".65" stroke-width="2">
+  <g fill="#141414" stroke="#ff5912" stroke-opacity=".65" stroke-width="2">
     <circle cx="108" cy="142" r="12"/>
     <circle cx="532" cy="142" r="12"/>
     <circle cx="108" cy="418" r="12"/>
     <circle cx="532" cy="418" r="12"/>
   </g>
   <g filter="url(#shadow)">
-    <path d="M320 142 420 180v82c0 72-43 122-100 148-57-26-100-76-100-148v-82l100-38Z" fill="#0b1726" stroke="url(#accent)" stroke-width="4"/>
+    <path d="M320 142 420 180v82c0 72-43 122-100 148-57-26-100-76-100-148v-82l100-38Z" fill="#141414" stroke="url(#accent)" stroke-width="4"/>
     <path d="M320 184 382 208v54c0 48-27 82-62 100-35-18-62-52-62-100v-54l62-24Z" fill="url(#accent)" opacity=".12"/>
     <path d="m282 274 26 26 52-62" fill="none" stroke="url(#accent)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
   <g filter="url(#shadow)">
-    <rect x="54" y="64" width="152" height="58" rx="14" fill="#0f2033" stroke="#94a3b8" stroke-opacity=".18"/>
-    <circle cx="82" cy="93" r="7" fill="#e58e52"/>
-    <text x="100" y="99" fill="#e6f4ff" font-family="Arial, sans-serif" font-size="18" font-weight="700">VAPT</text>
-    <rect x="434" y="64" width="152" height="58" rx="14" fill="#0f2033" stroke="#94a3b8" stroke-opacity=".18"/>
-    <circle cx="462" cy="93" r="7" fill="#c7a98b"/>
-    <text x="480" y="99" fill="#e6f4ff" font-family="Arial, sans-serif" font-size="18" font-weight="700">SOC</text>
-    <rect x="434" y="438" width="152" height="58" rx="14" fill="#0f2033" stroke="#94a3b8" stroke-opacity=".18"/>
-    <circle cx="462" cy="467" r="7" fill="#e58e52"/>
-    <text x="480" y="473" fill="#e6f4ff" font-family="Arial, sans-serif" font-size="18" font-weight="700">GRC</text>
-    <rect x="54" y="438" width="152" height="58" rx="14" fill="#0f2033" stroke="#94a3b8" stroke-opacity=".18"/>
-    <circle cx="82" cy="467" r="7" fill="#c7a98b"/>
-    <text x="100" y="473" fill="#e6f4ff" font-family="Arial, sans-serif" font-size="18" font-weight="700">IT CARE</text>
+    <rect x="54" y="64" width="152" height="58" rx="14" fill="#1c1c1c" stroke="#858585" stroke-opacity=".18"/>
+    <circle cx="82" cy="93" r="7" fill="#ff5912"/>
+    <text x="100" y="99" fill="#ffffff" font-family="Arial, sans-serif" font-size="18" font-weight="700">VAPT</text>
+    <rect x="434" y="64" width="152" height="58" rx="14" fill="#1c1c1c" stroke="#858585" stroke-opacity=".18"/>
+    <circle cx="462" cy="93" r="7" fill="#ff8a00"/>
+    <text x="480" y="99" fill="#ffffff" font-family="Arial, sans-serif" font-size="18" font-weight="700">SOC</text>
+    <rect x="434" y="438" width="152" height="58" rx="14" fill="#1c1c1c" stroke="#858585" stroke-opacity=".18"/>
+    <circle cx="462" cy="467" r="7" fill="#ff5912"/>
+    <text x="480" y="473" fill="#ffffff" font-family="Arial, sans-serif" font-size="18" font-weight="700">GRC</text>
+    <rect x="54" y="438" width="152" height="58" rx="14" fill="#1c1c1c" stroke="#858585" stroke-opacity=".18"/>
+    <circle cx="82" cy="467" r="7" fill="#ff8a00"/>
+    <text x="100" y="473" fill="#ffffff" font-family="Arial, sans-serif" font-size="18" font-weight="700">IT CARE</text>
   </g>
-  <g fill="#94a3b8" font-family="Arial, sans-serif" font-size="13" letter-spacing="2">
+  <g fill="#858585" font-family="Arial, sans-serif" font-size="13" letter-spacing="2">
     <text x="54" y="520">ASSESS</text>
     <text x="266" y="520">DEFEND</text>
     <text x="478" y="520">COMPLY</text>

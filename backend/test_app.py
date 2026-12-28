@@ -9,7 +9,7 @@ os.environ["ADMIN_EMAIL"] = "admin@example.com"
 os.environ["ADMIN_PASSWORD"] = "StrongPass123!"
 os.environ["SECRET_KEY"] = "test-secret"
 
-from backend.app import create_app
+from backend.app import create_app, get_collection
 from werkzeug.security import generate_password_hash
 
 
@@ -120,6 +120,127 @@ class BackendTest(unittest.TestCase):
         self.assertEqual(self.client.get("/backend/app.py").status_code, 404)
         self.assertEqual(self.client.get("/backend/mysticyber.db").status_code, 404)
         self.assertEqual(self.client.get("/backend/.env").status_code, 404)
+
+    def test_static_traversal_is_blocked(self):
+        paths = [
+            "/assets/../backend/app.py",
+            "/assets/%2e%2e/backend/app.py",
+            "/assets/..%2fbackend/app.py",
+            "/%2e%2e/backend/app.py",
+            "/assets/../../backend/app.py",
+            "/README.md",
+        ]
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertEqual(self.client.get(path).status_code, 404)
+        response = self.client.get("/assets/css/styles.css")
+        self.assertEqual(response.status_code, 200)
+        response.close()
+        response = self.client.get("/assets/fonts/space-mono-regular.ttf")
+        self.assertEqual(response.status_code, 200)
+        response.close()
+
+    def test_unsafe_urls_are_rejected(self):
+        token = self.login()
+        unsafe_urls = [
+            "//evil.example/x",
+            "/\\evil.example/x",
+            "http://example.com/x",
+            "javascript:alert(1)",
+            "/backend/app.py",
+            "assets/../backend/app.py",
+            "assets/%2e%2e/backend/app.py",
+            "/assets/%2E%2E/backend/app.py",
+        ]
+        for url in unsafe_urls:
+            with self.subTest(url=url):
+                response = self.client.post(
+                    "/api/admin/content/partners",
+                    json={
+                        "name": "Unsafe Partner",
+                        "url": "https://example.com/",
+                        "logo": url,
+                    },
+                    headers={"X-CSRF-Token": token},
+                )
+                self.assertEqual(response.status_code, 400)
+
+    def test_login_rejects_non_object_json(self):
+        token = self.csrf()
+        for payload in (["admin@example.com"], "admin@example.com", 42):
+            with self.subTest(payload=payload):
+                response = self.client.post(
+                    "/api/admin/login",
+                    json=payload,
+                    headers={"X-CSRF-Token": token},
+                )
+                self.assertEqual(response.status_code, 400)
+
+    def test_request_size_limit(self):
+        token = self.csrf()
+        response = self.client.post(
+            "/api/admin/login",
+            data="x" * (33 * 1024),
+            content_type="application/json",
+            headers={"X-CSRF-Token": token},
+        )
+        self.assertEqual(response.status_code, 413)
+
+    def test_admin_mutations_require_authentication(self):
+        token = self.csrf()
+        requests = [
+            ("post", "/api/admin/content/services", {"title": "Test", "description": "Test", "link": "services.html#vapt"}),
+            ("put", "/api/admin/settings", {}),
+            ("delete", "/api/admin/content/services/service-vapt", None),
+        ]
+        for method, path, payload in requests:
+            with self.subTest(method=method, path=path):
+                kwargs = {"headers": {"X-CSRF-Token": token}}
+                if payload is not None:
+                    kwargs["json"] = payload
+                response = getattr(self.client, method)(path, **kwargs)
+                self.assertEqual(response.status_code, 401)
+
+    def test_login_rate_limit(self):
+        token = self.csrf()
+        remote_addr = "203.0.113.57"
+        for attempt in range(5):
+            response = self.client.post(
+                "/api/admin/login",
+                json={"email": "wrong@example.com", "password": "wrong"},
+                headers={"X-CSRF-Token": token},
+                environ_overrides={"REMOTE_ADDR": remote_addr},
+            )
+            self.assertEqual(response.status_code, 401)
+        response = self.client.post(
+            "/api/admin/login",
+            json={"email": "wrong@example.com", "password": "wrong"},
+            headers={"X-CSRF-Token": token},
+            environ_overrides={"REMOTE_ADDR": remote_addr},
+        )
+        self.assertEqual(response.status_code, 429)
+
+    def test_sql_injection_cannot_change_queries(self):
+        with self.app.app_context():
+            self.assertEqual(get_collection("services' OR 1=1 --"), [])
+            self.assertEqual(len(get_collection("services")), 9)
+
+    def test_security_headers_and_session_cookies(self):
+        response = self.client.get("/api/public/content")
+        self.assertEqual(response.headers["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+        self.assertIn("object-src 'none'", response.headers["Content-Security-Policy"])
+        self.assertNotIn("unsafe-inline", response.headers["Content-Security-Policy"])
+        self.assertIn("Permissions-Policy", response.headers)
+        self.assertIn("Cross-Origin-Opener-Policy", response.headers)
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        secure_response = self.client.get("/api/public/content", base_url="https://localhost")
+        self.assertIn("Strict-Transport-Security", secure_response.headers)
+        cookie = self.client.get("/api/admin/csrf").headers["Set-Cookie"]
+        self.assertIn("HttpOnly", cookie)
+        self.assertIn("SameSite=Strict", cookie)
+        self.assertTrue(self.app.config["SESSION_COOKIE_HTTPONLY"])
+        self.assertEqual(self.app.config["SESSION_COOKIE_SAMESITE"], "Strict")
 
 
 if __name__ == "__main__":

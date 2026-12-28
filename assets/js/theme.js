@@ -15,7 +15,7 @@
     const value = theme === 'light' ? 'light' : 'dark';
     document.documentElement.dataset.theme = value;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', value === 'light' ? '#faf9f6' : '#111211');
+    if (meta) meta.setAttribute('content', value === 'light' ? '#fffaf5' : '#020202');
     updateThemeButton();
     return value;
   }

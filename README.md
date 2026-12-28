@@ -40,17 +40,17 @@ Open `http://127.0.0.1:5000/admin.html`. Set `COOKIE_SECURE=1` when using HTTPS.
 
 ## Themes
 
-The website defaults to Dark with a professional industrial palette of charcoal, orange, tan, and lime accents. Use the header **Theme** button to switch between Dark and White; the preference is saved in the browser's local storage.
+The website defaults to Dark with a reference-inspired near-black interface, red-orange highlights, orange glow, and yellow accents. Press Start 2P is used for the hero display heading and Space Mono for body and interface text; both fonts are self-hosted. Use the header **Theme** button to switch between Dark and White; the preference is saved in the browser's local storage.
 
 ## Run the static site
 
 Open `index.html` in a browser, or serve the repository with Python:
 
 ```bash
-python3 -m http.server 8080 --bind 127.0.0.1
+python3 -m http.server 8081 --bind 127.0.0.1
 ```
 
-Then visit `http://localhost:8080`.
+Then visit `http://localhost:8081`.
 
 ## Contact configuration
 
@@ -87,6 +87,7 @@ assets/
   js/content.js
   js/theme.js
   images/
+  fonts/
 backend/
   app.py
   content.py
