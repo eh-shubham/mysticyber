@@ -4,8 +4,27 @@ function makeVisible(element) {
 
 function safeContentHref(value) {
   const url = String(value || '').trim();
-  if (/^https?:\/\//i.test(url)) return url;
-  if (/^(\/|assets\/|(index|about|services|training|blog|contact|privacy)\.html)/i.test(url)) return url;
+  if (!url || /[\u0000-\u001F\u007F\\]/.test(url)) return '#';
+  if (/^https:\/\//i.test(url)) {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === 'https:' && parsed.hostname && !parsed.username && !parsed.password) return url;
+    } catch {
+      return '#';
+    }
+    return '#';
+  }
+  if (url.startsWith('//')) return '#';
+  const path = url.split(/[?#]/)[0];
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(path);
+  } catch {
+    return '#';
+  }
+  if (decodedPath.split('/').includes('..') || /[\u0000-\u001F\u007F\\]/.test(decodedPath)) return '#';
+  const relative = decodedPath.startsWith('/') ? decodedPath.slice(1) : decodedPath;
+  if (decodedPath === '/' || relative.startsWith('assets/') || /^(index|about|services|training|blog|contact|privacy)\.html$/i.test(relative)) return url;
   return '#';
 }
 
@@ -111,7 +130,8 @@ function createGalleryCard(item) {
 function createServiceDetail(service, index) {
   const article = document.createElement('article');
   article.className = 'service-detail';
-  article.id = String(service.link || '').split('#')[1] || service.id;
+  const anchor = String(service.link || '').split('#')[1] || service.id;
+  article.id = String(anchor).replace(/[^a-zA-Z0-9_-]/g, '-') || `service-${index + 1}`;
   const copy = document.createElement('div');
   copy.className = 'reveal';
   const eyebrow = document.createElement('span');

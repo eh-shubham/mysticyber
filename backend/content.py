@@ -1,4 +1,11 @@
 import re
+from pathlib import PurePosixPath
+from urllib.parse import unquote, urlsplit
+
+try:
+    from .auth import normalize_email
+except ImportError:
+    from auth import normalize_email
 
 DEFAULT_CONTENT = {
     "settings": {
@@ -7,7 +14,19 @@ DEFAULT_CONTENT = {
         "contactEmail": "",
         "phone": "",
         "address": "Ahmedabad, Gujarat, India",
-        "officeHours": ""
+        "officeHours": "",
+        "threatMapEnabled": "1",
+        "threatRefreshSeconds": "300",
+        "threatMaxEvents": "100",
+        "smtpHost": "",
+        "smtpPort": "587",
+        "smtpUsername": "",
+        "smtpPassword": "",
+        "smtpFromEmail": "",
+        "smtpFromName": "Mysticyber Technologies LLP",
+        "smtpRecipients": "",
+        "smtpUseTls": "1",
+        "smtpUseSsl": "0"
     },
     "services": [
         {
@@ -294,7 +313,17 @@ COLLECTIONS = {
     }
 }
 
-SETTING_FIELDS = ["companyName", "tagline", "contactEmail", "phone", "address", "officeHours"]
+PUBLIC_SETTING_FIELDS = [
+    "companyName", "tagline", "contactEmail", "phone", "address", "officeHours",
+    "threatMapEnabled", "threatRefreshSeconds", "threatMaxEvents"
+]
+MAIL_SETTING_FIELDS = [
+    "smtpHost", "smtpPort", "smtpUsername", "smtpPassword", "smtpFromEmail",
+    "smtpFromName", "smtpRecipients", "smtpUseTls", "smtpUseSsl"
+]
+SETTING_FIELDS = PUBLIC_SETTING_FIELDS + MAIL_SETTING_FIELDS
+THREAT_SETTING_FIELDS = {"threatMapEnabled", "threatRefreshSeconds", "threatMaxEvents"}
+MAIL_SETTING_FIELD_SET = set(MAIL_SETTING_FIELDS)
 
 
 def clean_text(value, field, max_length=5000):
@@ -306,13 +335,31 @@ def clean_text(value, field, max_length=5000):
 
 def safe_url(value, field, allow_relative=True):
     url = clean_text(value, field, 500)
+    message = f"{field} must be an HTTPS URL or a safe relative path"
     if not url:
         raise ValueError(f"{field} is required")
-    if re.match(r"^https://", url, re.IGNORECASE):
+    if "\\" in url or any(ord(char) < 32 or ord(char) == 127 for char in url):
+        raise ValueError(message)
+    try:
+        parts = urlsplit(url)
+        hostname = parts.hostname
+    except ValueError:
+        raise ValueError(message) from None
+    if parts.scheme or parts.netloc:
+        if parts.scheme.lower() != "https" or not hostname or parts.username or parts.password:
+            raise ValueError(message)
         return url
-    if allow_relative and re.match(r"^(/|assets/|(index|about|services|training|blog|contact|privacy)\.html)", url, re.IGNORECASE):
+    if not allow_relative or url.startswith("//"):
+        raise ValueError(message)
+    path = parts.path
+    decoded_path = unquote(path)
+    if ".." in PurePosixPath(decoded_path).parts:
+        raise ValueError(message)
+    relative_path = decoded_path[1:] if decoded_path.startswith("/") else decoded_path
+    is_public_page = re.fullmatch(r"(index|about|services|training|blog|contact|privacy)\.html", relative_path, re.IGNORECASE)
+    if decoded_path == "/" or relative_path.startswith("assets/") or is_public_page:
         return url
-    raise ValueError(f"{field} must be an HTTPS URL or a safe relative path")
+    raise ValueError(message)
 
 
 def clean_item(collection, item, item_id=None):
@@ -346,6 +393,8 @@ def clean_item(collection, item, item_id=None):
         cleaned["image"] = safe_url(cleaned["image"], "image")
     if not cleaned["id"]:
         raise ValueError("id is required")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,99}", cleaned["id"]):
+        raise ValueError("id must contain only letters, numbers, underscores, and hyphens")
     return cleaned
 
 
@@ -354,10 +403,71 @@ def clean_settings(settings):
         raise ValueError("Settings must be an object")
     cleaned = {}
     for field in SETTING_FIELDS:
-        cleaned[field] = clean_text(settings.get(field, ""), field, 500)
+        if field == "smtpPassword":
+            value = settings.get(field, "")
+            value = "" if value is None else str(value)
+            if len(value) > 500 or any(char in value for char in "\r\n\x00"):
+                raise ValueError("smtpPassword is invalid")
+            cleaned[field] = value
+            continue
+        default = DEFAULT_CONTENT["settings"].get(field, "") if field in THREAT_SETTING_FIELDS or field in MAIL_SETTING_FIELD_SET else ""
+        cleaned[field] = clean_text(settings.get(field, default), field, 500)
     email = cleaned["contactEmail"]
-    if email and not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email):
+    if email and (not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email) or re.search(r"[?&#]", email)):
         raise ValueError("contactEmail is invalid")
     if not cleaned["companyName"] or not cleaned["tagline"]:
         raise ValueError("companyName and tagline are required")
+    if cleaned["threatMapEnabled"] not in {"0", "1"}:
+        raise ValueError("threatMapEnabled must be 0 or 1")
+    for field, minimum, maximum in (("threatRefreshSeconds", 5, 300), ("threatMaxEvents", 10, 200)):
+        try:
+            value = int(cleaned[field])
+        except (TypeError, ValueError):
+            raise ValueError(f"{field} must be a number") from None
+        if not minimum <= value <= maximum:
+            raise ValueError(f"{field} must be between {minimum} and {maximum}")
+        cleaned[field] = str(value)
+    if cleaned["smtpHost"] and (
+        any(char in cleaned["smtpHost"] for char in "/\\@")
+        or any(char.isspace() or ord(char) < 32 or ord(char) == 127 for char in cleaned["smtpHost"])
+    ):
+        raise ValueError("smtpHost is invalid")
+    try:
+        smtp_port = int(cleaned["smtpPort"])
+    except (TypeError, ValueError):
+        raise ValueError("smtpPort must be a number") from None
+    if not 1 <= smtp_port <= 65535:
+        raise ValueError("smtpPort must be between 1 and 65535")
+    cleaned["smtpPort"] = str(smtp_port)
+    for field in ("smtpUsername", "smtpFromName"):
+        if any(ord(char) < 32 or ord(char) == 127 for char in cleaned[field]):
+            raise ValueError(f"{field} contains invalid characters")
+    for field in ("smtpUseTls", "smtpUseSsl"):
+        value = cleaned[field].strip().lower()
+        if value in {"1", "true", "yes", "on"}:
+            cleaned[field] = "1"
+        elif value in {"", "0", "false", "no", "off"}:
+            cleaned[field] = "0"
+        else:
+            raise ValueError(f"{field} must be true or false")
+    if cleaned["smtpUseTls"] == "1" and cleaned["smtpUseSsl"] == "1":
+        raise ValueError("Use either SMTP TLS or SSL, not both")
+    if cleaned["smtpFromEmail"]:
+        try:
+            cleaned["smtpFromEmail"] = normalize_email(cleaned["smtpFromEmail"])
+        except ValueError:
+            raise ValueError("smtpFromEmail is invalid") from None
+    recipients = []
+    for part in re.split(r"[,;\n]+", cleaned["smtpRecipients"]):
+        if not part.strip():
+            continue
+        try:
+            recipient = normalize_email(part)
+        except ValueError:
+            raise ValueError("smtpRecipients contains an invalid email") from None
+        if recipient not in recipients:
+            recipients.append(recipient)
+    if len(recipients) > 20:
+        raise ValueError("A maximum of 20 recipients is allowed")
+    cleaned["smtpRecipients"] = ", ".join(recipients)
     return cleaned

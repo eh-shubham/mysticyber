@@ -11,7 +11,7 @@ function applyConfig() {
   if (config.contactEmail) {
     emailTargets.forEach((target) => {
       target.textContent = config.contactEmail;
-      if (target.tagName === 'A') target.href = `mailto:${config.contactEmail}`;
+      if (target.tagName === 'A') target.href = `mailto:${encodeURIComponent(config.contactEmail)}`;
     });
   }
 
@@ -67,32 +67,39 @@ function setFormStatus(message, isError = false) {
 }
 
 if (contactForm) {
-  contactForm.addEventListener('submit', (event) => {
+  contactForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!contactForm.reportValidity()) return;
 
     const data = new FormData(contactForm);
-    const name = String(data.get('name') || '').trim();
-    const email = String(data.get('email') || '').trim();
-    const company = String(data.get('company') || '').trim();
-    const service = String(data.get('service') || '').trim();
-    const message = String(data.get('message') || '').trim();
-    const subject = `Website enquiry: ${service || 'Cybersecurity services'}`;
-    const body = [
-      `Name: ${name}`,
-      `Email: ${email}`,
-      `Company: ${company || 'Not provided'}`,
-      `Service: ${service || 'Not selected'}`,
-      '',
-      message
-    ].join('\n');
-
-    if (!config.contactEmail) {
-      setFormStatus('Direct email delivery is not configured yet. Please add the contact email in the backend settings before use.', true);
-      return;
+    const payload = {
+      name: String(data.get('name') || '').trim(),
+      email: String(data.get('email') || '').trim(),
+      company: String(data.get('company') || '').trim(),
+      service: String(data.get('service') || '').trim(),
+      message: String(data.get('message') || '').trim(),
+      website: String(data.get('website') || '').trim()
+    };
+    const submitButton = contactForm.querySelector('button[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
+    setFormStatus('Sending your enquiry…');
+    try {
+      const response = await fetch('/api/public/enquiries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'Unable to send your enquiry. Please try again.');
+      setFormStatus(result.message || 'Thank you. Your enquiry has been received.');
+      if (response.status === 201 && result.emailSent !== false) contactForm.reset();
+    } catch (error) {
+      const message = error instanceof TypeError
+        ? 'Unable to reach the enquiry service. Please try again later.'
+        : error.message;
+      setFormStatus(message || 'Unable to send your enquiry. Please try again.', true);
+    } finally {
+      if (submitButton) submitButton.disabled = false;
     }
-
-    window.location.href = `mailto:${config.contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setFormStatus('Your email application should open with the enquiry ready to send.');
   });
 }
