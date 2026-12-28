@@ -1,4 +1,3 @@
-const BLOG_STORAGE_KEY = 'mysticyber-admin-content-v1';
 const blogGrid = document.querySelector('#blog-grid');
 const dailyPost = document.querySelector('#daily-post');
 const dailyMeta = document.querySelector('#daily-meta');
@@ -28,17 +27,6 @@ function readStaticPosts() {
     readTime: card.dataset.readTime || '1 min read',
     content: card.querySelector('p')?.textContent || ''
   })));
-}
-
-function readStoredPosts() {
-  try {
-    const stored = localStorage.getItem(BLOG_STORAGE_KEY);
-    if (!stored) return [];
-    const parsed = JSON.parse(stored);
-    return Array.isArray(parsed.posts) ? normalizePosts(parsed.posts) : [];
-  } catch {
-    return [];
-  }
 }
 
 function createBlogCard(post) {
@@ -87,16 +75,22 @@ function showDailyPost(posts) {
   dailyPost.classList.add('is-updating');
 }
 
-const storedPosts = readStoredPosts();
-const posts = storedPosts.length ? storedPosts : readStaticPosts();
+const initialPosts = readStaticPosts();
+showDailyPost(initialPosts);
 
-if (storedPosts.length) renderBlogGrid(posts);
-showDailyPost(posts);
+async function loadBackendPosts() {
+  try {
+    const response = await fetch('/api/public/content');
+    if (!response.ok) return;
+    const data = await response.json();
+    const backendPosts = normalizePosts(data.posts || []);
+    if (backendPosts.length) {
+      renderBlogGrid(backendPosts);
+      showDailyPost(backendPosts);
+    }
+  } catch {
+    return;
+  }
+}
 
-window.addEventListener('storage', (event) => {
-  if (event.key !== BLOG_STORAGE_KEY) return;
-  const updatedPosts = readStoredPosts();
-  if (!updatedPosts.length) return;
-  renderBlogGrid(updatedPosts);
-  showDailyPost(updatedPosts);
-});
+loadBackendPosts();

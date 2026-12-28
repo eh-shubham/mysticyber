@@ -3,11 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Local content studio for Mysticyber Technologies LLP website services, partners, protected organizations, and settings.">
-  <meta name="theme-color" content="#070a0f">
+  <meta name="description" content="Authenticated content management for Mysticyber Technologies LLP.">
+  <meta name="theme-color" content="#12141a">
   <meta name="robots" content="noindex, nofollow">
-  <title>Admin Content Studio | Mysticyber Technologies LLP</title>
+  <title>Admin CMS | Mysticyber Technologies LLP</title>
   <link rel="icon" href="assets/images/logo-mark.svg" type="image/svg+xml">
+  <script src="assets/js/theme.js"></script>
   <link rel="stylesheet" href="assets/css/styles.css">
   <link rel="stylesheet" href="assets/css/admin.css">
   <script src="assets/js/main.js" defer></script>
@@ -23,97 +24,120 @@
       </a>
       <nav class="admin-header-nav" aria-label="Admin navigation">
         <a class="btn btn-secondary btn-small" href="index.html">View website</a>
+        <button class="btn btn-secondary btn-small" id="logout-button" type="button" hidden>Logout</button>
       </nav>
     </div>
   </header>
 
   <main id="main-content" class="admin-main">
     <div class="container">
-      <section class="admin-intro">
-        <div>
-          <span class="eyebrow">Local content studio</span>
-          <h1>Website admin</h1>
-          <p>Manage services, training partners, protected organizations, and contact settings in a local demo.</p>
-        </div>
-        <span class="admin-badge">Local demo</span>
-      </section>
-
-      <div class="admin-notice" role="note">
-        <strong>Local-only prototype.</strong> Changes are stored in this browser. Export JSON for backups or to move content. Shared production management requires a backend with authentication and authorization.
-      </div>
-
-      <section class="admin-stats" aria-label="Content summary">
-        <article class="admin-stat"><span>Services</span><strong id="stat-services">0</strong></article>
-        <article class="admin-stat"><span>Partners</span><strong id="stat-partners">0</strong></article>
-        <article class="admin-stat"><span>Protected</span><strong id="stat-protected">0</strong></article>
-        <article class="admin-stat"><span>Blog</span><strong id="stat-blog">0</strong></article>
-        <article class="admin-stat"><span>Settings</span><strong>1</strong></article>
-      </section>
-
-      <div class="admin-toolbar">
-        <div class="admin-tabs" aria-label="Content sections">
-          <button class="admin-tab" type="button" data-section="services" aria-pressed="true">Services</button>
-          <button class="admin-tab" type="button" data-section="partners" aria-pressed="false">Partners</button>
-          <button class="admin-tab" type="button" data-section="protected" aria-pressed="false">Protected</button>
-          <button class="admin-tab" type="button" data-section="posts" aria-pressed="false">Blog</button>
-          <button class="admin-tab" type="button" data-section="settings" aria-pressed="false">Settings</button>
-        </div>
-        <div class="admin-actions">
-          <button class="btn btn-secondary btn-small" id="export-button" type="button">Export JSON</button>
-          <button class="btn btn-secondary btn-small" id="import-button" type="button">Import JSON</button>
-          <input id="import-file" type="file" accept="application/json,.json" hidden>
-          <button class="btn btn-secondary btn-small" id="reset-button" type="button">Reset demo</button>
-        </div>
-      </div>
-
-      <section class="admin-panel" id="content-panel" aria-labelledby="section-title">
-        <div class="admin-panel-header">
-          <div>
-            <h2 id="section-title">Services</h2>
-            <p id="section-description">Manage the services shown in the website content model.</p>
-          </div>
-          <button class="btn btn-primary btn-small" id="add-button" type="button">Add service</button>
-        </div>
-        <div class="admin-list" id="admin-list"></div>
-      </section>
-
-      <section class="admin-panel" id="settings-panel" aria-labelledby="settings-title" hidden>
-        <div class="admin-panel-header">
-          <div>
-            <h2 id="settings-title">Site settings</h2>
-            <p>Update company and contact details in the local content model.</p>
-          </div>
-        </div>
-        <form id="settings-form" class="admin-form">
+      <section class="admin-panel admin-login" id="login-panel" aria-labelledby="login-title">
+        <span class="eyebrow">Secure backend</span>
+        <h1 id="login-title">Admin sign in</h1>
+        <p>Sign in to manage website content through the authenticated Flask API.</p>
+        <form id="login-form">
           <div class="form-grid">
             <div class="form-field form-field-full">
-              <label for="setting-companyName">Company name</label>
-              <input id="setting-companyName" name="companyName" type="text" required>
+              <label for="login-email">Email</label>
+              <input id="login-email" name="email" type="email" autocomplete="username" required>
             </div>
             <div class="form-field form-field-full">
-              <label for="setting-tagline">Tagline</label>
-              <input id="setting-tagline" name="tagline" type="text" required>
-            </div>
-            <div class="form-field">
-              <label for="setting-contactEmail">Contact email</label>
-              <input id="setting-contactEmail" name="contactEmail" type="email">
-            </div>
-            <div class="form-field">
-              <label for="setting-phone">Phone</label>
-              <input id="setting-phone" name="phone" type="text">
-            </div>
-            <div class="form-field form-field-full">
-              <label for="setting-address">Office address</label>
-              <textarea id="setting-address" name="address"></textarea>
-            </div>
-            <div class="form-field form-field-full">
-              <label for="setting-officeHours">Office hours</label>
-              <input id="setting-officeHours" name="officeHours" type="text">
+              <label for="login-password">Password</label>
+              <input id="login-password" name="password" type="password" autocomplete="current-password" required>
             </div>
           </div>
-          <button class="btn btn-primary" type="submit">Save settings</button>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Sign in</button>
+          </div>
+          <p class="form-status" id="login-status" role="status" aria-live="polite"></p>
         </form>
       </section>
+
+      <div id="admin-dashboard" hidden>
+        <section class="admin-intro">
+          <div>
+            <span class="eyebrow">Backend CMS</span>
+            <h1>Website admin</h1>
+            <p>Manage services, partners, protected organizations, blog posts, gallery items, and settings.</p>
+          </div>
+          <span class="admin-badge">Secure backend</span>
+        </section>
+
+        <div class="admin-notice" role="note">
+          <strong>Authenticated CMS.</strong> Changes are saved to SQLite through the Flask API. Public pages use the same content with static fallback.
+        </div>
+
+        <section class="admin-stats" aria-label="Content summary">
+          <article class="admin-stat"><span>Services</span><strong id="stat-services">0</strong></article>
+          <article class="admin-stat"><span>Partners</span><strong id="stat-partners">0</strong></article>
+          <article class="admin-stat"><span>Protected</span><strong id="stat-protected">0</strong></article>
+          <article class="admin-stat"><span>Blog</span><strong id="stat-blog">0</strong></article>
+          <article class="admin-stat"><span>Gallery</span><strong id="stat-gallery">0</strong></article>
+        </section>
+
+        <div class="admin-toolbar">
+          <div class="admin-tabs" aria-label="Content sections">
+            <button class="admin-tab" type="button" data-section="services" aria-pressed="true">Services</button>
+            <button class="admin-tab" type="button" data-section="partners" aria-pressed="false">Partners</button>
+            <button class="admin-tab" type="button" data-section="protected" aria-pressed="false">Protected</button>
+            <button class="admin-tab" type="button" data-section="posts" aria-pressed="false">Blog</button>
+            <button class="admin-tab" type="button" data-section="gallery" aria-pressed="false">Gallery</button>
+            <button class="admin-tab" type="button" data-section="settings" aria-pressed="false">Settings</button>
+          </div>
+          <div class="admin-actions">
+            <button class="btn btn-secondary btn-small" id="export-button" type="button">Export JSON</button>
+          </div>
+        </div>
+
+        <section class="admin-panel" id="content-panel" aria-labelledby="section-title">
+          <div class="admin-panel-header">
+            <div>
+              <h2 id="section-title">Services</h2>
+              <p id="section-description">Manage website services.</p>
+            </div>
+            <button class="btn btn-primary btn-small" id="add-button" type="button">Add service</button>
+          </div>
+          <div class="admin-list" id="admin-list"></div>
+        </section>
+
+        <section class="admin-panel" id="settings-panel" aria-labelledby="settings-title" hidden>
+          <div class="admin-panel-header">
+            <div>
+              <h2 id="settings-title">Site settings</h2>
+              <p>Update company and contact details.</p>
+            </div>
+          </div>
+          <form id="settings-form" class="admin-form">
+            <div class="form-grid">
+              <div class="form-field form-field-full">
+                <label for="setting-companyName">Company name</label>
+                <input id="setting-companyName" name="companyName" type="text" required>
+              </div>
+              <div class="form-field form-field-full">
+                <label for="setting-tagline">Tagline</label>
+                <input id="setting-tagline" name="tagline" type="text" required>
+              </div>
+              <div class="form-field">
+                <label for="setting-contactEmail">Contact email</label>
+                <input id="setting-contactEmail" name="contactEmail" type="email">
+              </div>
+              <div class="form-field">
+                <label for="setting-phone">Phone</label>
+                <input id="setting-phone" name="phone" type="text">
+              </div>
+              <div class="form-field form-field-full">
+                <label for="setting-address">Office address</label>
+                <textarea id="setting-address" name="address"></textarea>
+              </div>
+              <div class="form-field form-field-full">
+                <label for="setting-officeHours">Office hours</label>
+                <input id="setting-officeHours" name="officeHours" type="text">
+              </div>
+            </div>
+            <button class="btn btn-primary" type="submit">Save settings</button>
+          </form>
+        </section>
+      </div>
     </div>
   </main>
 
@@ -135,7 +159,7 @@
 
   <footer class="site-footer">
     <div class="container footer-bottom">
-      <p>© <span data-year></span> Mysticyber Technologies LLP. Local admin prototype.</p>
+      <p>© <span data-year></span> Mysticyber Technologies LLP. Authenticated CMS.</p>
       <p><a class="text-link" href="index.html">Back to website</a></p>
     </div>
   </footer>

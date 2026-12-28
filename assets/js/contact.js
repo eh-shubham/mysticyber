@@ -7,38 +7,58 @@ const addressTargets = document.querySelectorAll('[data-contact-address]');
 const hoursTargets = document.querySelectorAll('[data-contact-hours]');
 const contactDetails = document.querySelector('#contact-details');
 
-if (config.contactEmail) {
-  emailTargets.forEach((target) => {
-    target.textContent = config.contactEmail;
-    if (target.tagName === 'A') target.href = `mailto:${config.contactEmail}`;
+function applyConfig() {
+  if (config.contactEmail) {
+    emailTargets.forEach((target) => {
+      target.textContent = config.contactEmail;
+      if (target.tagName === 'A') target.href = `mailto:${config.contactEmail}`;
+    });
+  }
+
+  if (config.phone) {
+    phoneTargets.forEach((target) => {
+      target.textContent = config.phone;
+      if (target.tagName === 'A') target.href = `tel:${config.phone.replace(/[^+\d]/g, '')}`;
+    });
+  }
+
+  if (config.address) addressTargets.forEach((target) => { target.textContent = config.address; });
+  if (config.officeHours) hoursTargets.forEach((target) => { target.textContent = config.officeHours; });
+
+  const detailVisibility = [
+    ['[data-contact-email-item]', config.contactEmail],
+    ['[data-contact-phone-item]', config.phone],
+    ['[data-contact-address-item]', config.address],
+    ['[data-contact-hours-item]', config.officeHours]
+  ];
+
+  detailVisibility.forEach(([selector, value]) => {
+    const item = document.querySelector(selector);
+    if (item) item.hidden = !value;
   });
+
+  if (contactDetails && (config.contactEmail || config.phone || config.address || config.officeHours)) {
+    contactDetails.hidden = false;
+  }
 }
 
-if (config.phone) {
-  phoneTargets.forEach((target) => {
-    target.textContent = config.phone;
-    if (target.tagName === 'A') target.href = `tel:${config.phone.replace(/[^+\d]/g, '')}`;
-  });
+applyConfig();
+
+async function loadBackendSettings() {
+  try {
+    const response = await fetch('/api/public/content');
+    if (!response.ok) return;
+    const data = await response.json();
+    if (data.settings) {
+      Object.assign(config, data.settings);
+      applyConfig();
+    }
+  } catch {
+    return;
+  }
 }
 
-if (config.address) addressTargets.forEach((target) => { target.textContent = config.address; });
-if (config.officeHours) hoursTargets.forEach((target) => { target.textContent = config.officeHours; });
-
-const detailVisibility = [
-  ['[data-contact-email-item]', config.contactEmail],
-  ['[data-contact-phone-item]', config.phone],
-  ['[data-contact-address-item]', config.address],
-  ['[data-contact-hours-item]', config.officeHours]
-];
-
-detailVisibility.forEach(([selector, value]) => {
-  const item = document.querySelector(selector);
-  if (item) item.hidden = !value;
-});
-
-if (contactDetails && (config.contactEmail || config.phone || config.address || config.officeHours)) {
-  contactDetails.hidden = false;
-}
+loadBackendSettings();
 
 function setFormStatus(message, isError = false) {
   if (!formStatus) return;
@@ -68,7 +88,7 @@ if (contactForm) {
     ].join('\n');
 
     if (!config.contactEmail) {
-      setFormStatus('Direct email delivery is not configured yet. Please add the contact email in assets/js/config.js before publishing.', true);
+      setFormStatus('Direct email delivery is not configured yet. Please add the contact email in the backend settings before use.', true);
       return;
     }
 
