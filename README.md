@@ -81,7 +81,7 @@ window.MYSTICYBERS_CONFIG = {
 };
 ```
 
-The enquiry form opens the visitor's email application with a prefilled message. It does not store or transmit form data to a server.
+The enquiry form submits to the backend, stores the enquiry, and attempts delivery to the configured recipients. If SMTP is unavailable, the enquiry remains saved for admin review and resend.
 
 ## Backend tests
 
