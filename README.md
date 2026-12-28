@@ -58,15 +58,25 @@ Admins can enable or disable the map and configure its refresh interval and maxi
 
 The website defaults to Dark with a reference-inspired near-black interface, red-orange highlights, orange glow, and yellow accents. Sora is used for professional headings and Inter for body and interface text; both variable fonts are self-hosted. Use the header **Theme** button to switch between Dark and White; the preference is saved in the browser's local storage.
 
-## Run the static site
+## Run the static preview
 
-Open `index.html` in a browser, or serve the repository with Python:
+For a visual-only preview, open `index.html` in a browser or serve the repository with Python:
 
 ```bash
 python3 -m http.server 8081 --bind 127.0.0.1
 ```
 
-Then visit `http://localhost:8081`.
+Then visit `http://localhost:8081`. Static previews show the base map but not live threat reports, contact delivery, or admin APIs.
+
+## Run the full backend
+
+For live threat reports and the complete admin/contact APIs, start Flask instead:
+
+```bash
+python backend/app.py
+```
+
+Then visit `http://127.0.0.1:5000`. Keep your configured `backend/.env` private.
 
 ## Contact configuration
 

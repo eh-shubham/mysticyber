@@ -615,6 +615,8 @@ def create_app(test_config=None):
         )
         if request.is_secure:
             response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        if request.path == "/" or request.path.endswith(".html"):
+            response.headers["Cache-Control"] = "no-cache"
         if request.path.startswith("/api/admin/") or request.path in {"/api/public/content", "/api/public/threats", "/api/public/enquiries"}:
             response.headers.setdefault("Cache-Control", "no-store")
         return response

@@ -256,6 +256,9 @@ class BackendTest(unittest.TestCase):
         self.assertIn("Permissions-Policy", response.headers)
         self.assertIn("Cross-Origin-Opener-Policy", response.headers)
         self.assertEqual(response.headers["Cache-Control"], "no-store")
+        html_response = self.client.get("/")
+        self.assertEqual(html_response.headers["Cache-Control"], "no-cache")
+        html_response.close()
         secure_response = self.client.get("/api/public/content", base_url="https://localhost")
         self.assertIn("Strict-Transport-Security", secure_response.headers)
         cookie = self.client.get("/api/admin/csrf").headers["Set-Cookie"]
