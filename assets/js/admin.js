@@ -614,7 +614,7 @@ elements.settingsForm.addEventListener('submit', async (event) => {
     address: String(data.get('address') || '').trim(),
     officeHours: String(data.get('officeHours') || '').trim(),
     threatMapEnabled: String(data.get('threatMapEnabled') || '1'),
-    threatRefreshSeconds: String(data.get('threatRefreshSeconds') || '15'),
+    threatRefreshSeconds: String(data.get('threatRefreshSeconds') || '300'),
     threatMaxEvents: String(data.get('threatMaxEvents') || '100')
   };
   try {

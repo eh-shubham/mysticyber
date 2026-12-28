@@ -10,15 +10,19 @@
   const filters = document.querySelector('#threat-filters');
   const namespace = 'http://www.w3.org/2000/svg';
   const typeLabels = {
-    scanners: 'Scanner',
-    webAttackers: 'Web attack',
-    intruders: 'Intruder',
+    ransomware: 'Ransomware',
     ddos: 'DDoS',
-    anonymizers: 'Anonymizer'
+    'data-breach': 'Data breach',
+    'data-leak': 'Data leak',
+    'phishing-bec': 'Phishing / BEC',
+    'ot-attack': 'OT attack',
+    insider: 'Insider',
+    'state-operation': 'State operation',
+    'privacy-incident': 'Privacy incident',
+    defacement: 'Website defacement'
   };
   const countries = new Map();
   const countryPaths = new Map();
-  let arcsGroup;
   let pointsGroup;
   let baseReady = false;
   let currentEvents = [];
@@ -72,10 +76,22 @@
     status.dataset.state = state;
   }
 
-  function formatTime(value) {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value;
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  function formatDate(value) {
+    const text = String(value || '');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+    const date = new Date(text);
+    if (Number.isNaN(date.getTime())) return text;
+    return date.toLocaleDateString([], { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  function safeReportHref(value) {
+    try {
+      const url = new URL(String(value || ''));
+      if (url.protocol === 'https:' && ['fmcybersecurity.com', 'www.fmcybersecurity.com'].includes(url.hostname)) return url.href;
+    } catch {
+      return '';
+    }
+    return '';
   }
 
   function renderBaseMap(data) {
@@ -83,7 +99,6 @@
     countries.clear();
     countryPaths.clear();
     const countryGroup = svgElement('g', { class: 'map-countries' });
-    arcsGroup = svgElement('g', { class: 'map-arcs' });
     pointsGroup = svgElement('g', { class: 'map-points' });
     (data.features || []).forEach((feature) => {
       const properties = feature.properties || {};
@@ -98,7 +113,7 @@
         countries.set(code, { ...project(properties.lon, properties.lat), name: properties.name || code });
       }
     });
-    svg.append(countryGroup, arcsGroup, pointsGroup);
+    svg.append(countryGroup, pointsGroup);
     baseReady = true;
     renderThreatEvents();
   }
@@ -114,44 +129,51 @@
     events.forEach((event) => {
       const item = document.createElement('div');
       item.className = 'threat-event';
+      item.title = event.title || '';
+      const body = document.createElement('div');
+      body.className = 'threat-event-body';
       const route = document.createElement('span');
       route.className = 'threat-event-route';
-      route.textContent = `${countryName(event.sourceCountry)} → ${countryName(event.destinationCountry)}`;
+      const names = (event.countries || []).map(countryName);
+      route.textContent = names.length > 2
+        ? `${names.slice(0, 2).join(', ')} +${names.length - 2}`
+        : names.join(' + ') || 'Reported country';
       const meta = document.createElement('span');
       meta.className = 'threat-event-meta';
-      meta.textContent = `${typeLabels[event.type] || event.type} · ${formatTime(event.attackTime)}`;
-      item.append(route, meta);
+      const label = event.typeLabel || typeLabels[event.type] || event.type;
+      meta.textContent = `${label} · ${formatDate(event.date || event.attackTime)} · ${event.confirmed ? 'confirmed' : 'reported'}`;
+      body.append(route, meta);
+      item.append(body);
+      const href = safeReportHref(event.url);
+      if (href) {
+        const link = document.createElement('a');
+        link.className = 'threat-event-link';
+        link.href = href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Report ↗';
+        item.append(link);
+      }
       eventList.append(item);
     });
   }
 
   function renderThreatEvents() {
     if (!baseReady) return;
-    arcsGroup.replaceChildren();
     pointsGroup.replaceChildren();
-    countryPaths.forEach((path) => path.classList.remove('is-source', 'is-destination'));
+    countryPaths.forEach((path) => path.classList.remove('is-reported', 'is-source', 'is-destination'));
     const events = filteredEvents();
+    const marked = new Set();
     events.slice(0, 24).forEach((event) => {
-      const source = countries.get(event.sourceCountry);
-      const destination = countries.get(event.destinationCountry);
-      if (!source || !destination) return;
-      const controlX = (source.x + destination.x) / 2;
-      const controlY = Math.min(source.y, destination.y) - 70;
-      const arc = svgElement('path', {
-        d: `M${source.x} ${source.y} Q${controlX} ${controlY} ${destination.x} ${destination.y}`,
-        class: 'threat-arc',
-        'data-type': event.type
-      });
-      addTitle(arc, `${countryName(event.sourceCountry)} → ${countryName(event.destinationCountry)} · ${typeLabels[event.type] || event.type}`);
-      arcsGroup.append(arc);
-      [
-        { point: source, className: 'threat-source', country: event.sourceCountry },
-        { point: destination, className: 'threat-destination', country: event.destinationCountry }
-      ].forEach(({ point, className, country }) => {
-        const circle = svgElement('circle', { cx: point.x, cy: point.y, r: 4, class: `threat-point ${className}` });
-        addTitle(circle, countryName(country));
+      const label = event.typeLabel || typeLabels[event.type] || event.type;
+      (event.countries || []).slice(0, 12).forEach((code) => {
+        const point = countries.get(code);
+        if (!point || marked.has(code)) return;
+        marked.add(code);
+        const circle = svgElement('circle', { cx: point.x, cy: point.y, r: 5, class: 'threat-point threat-victim' });
+        addTitle(circle, `${countryName(code)} · ${label}`);
         pointsGroup.append(circle);
-        countryPaths.get(country)?.classList.add(className === 'threat-source' ? 'is-source' : 'is-destination');
+        countryPaths.get(code)?.classList.add('is-reported');
       });
     });
     renderEventList(events.slice(0, 8));
@@ -160,7 +182,7 @@
 
   function scheduleRefresh(seconds) {
     window.clearTimeout(refreshTimer);
-    const value = Math.max(5, Math.min(Number(seconds) || 15, 300));
+    const value = Math.max(5, Math.min(Number(seconds) || 300, 300));
     refreshTimer = window.setTimeout(loadThreats, value * 1000);
   }
 
@@ -168,20 +190,22 @@
     currentEvents = Array.isArray(data.events) ? data.events : [];
     map.hidden = data.enabled === false;
     if (data.enabled === false) {
+      renderThreatEvents();
       setStatus('Hidden', 'disabled');
       setMessage('Threat map is disabled in site settings.');
+      scheduleRefresh(data.refreshSeconds || 300);
       return;
     }
     const state = data.status || 'unavailable';
-    const labels = { live: 'Live · Radware', stale: 'Cached feed', empty: 'No events', unavailable: 'Unavailable' };
+    const labels = { live: 'Recent · FM CyberSecurity', stale: 'Cached · FM CyberSecurity', empty: 'No reports', unavailable: 'Unavailable' };
     setStatus(labels[state] || 'Unavailable', state);
     if (data.notice) notice.textContent = data.notice;
     renderThreatEvents();
-    if (state === 'unavailable') setMessage(data.error || 'Threat feed unavailable. Start the Flask backend to load Radware events.');
+    if (state === 'unavailable') setMessage(data.error || 'Threat feed unavailable. Start the Flask backend to load recent attack reports.');
     else if (state === 'stale') setMessage(data.warning || 'Showing the last successfully retrieved feed.');
-    else if (!currentEvents.length) setMessage('No country-level events are available in this feed window.');
+    else if (!currentEvents.length) setMessage('No publicly reported attacks are available in this feed window.');
     else setMessage('');
-    scheduleRefresh(data.refreshSeconds || 15);
+    scheduleRefresh(data.refreshSeconds || 300);
   }
 
   async function loadThreats() {
@@ -193,7 +217,7 @@
       renderData(await response.json());
     } catch {
       setStatus('Unavailable', 'unavailable');
-      setMessage('Threat feed unavailable. Start the Flask backend to load Radware events.');
+      setMessage('Threat feed unavailable. Start the Flask backend to load recent attack reports.');
       scheduleRefresh(60);
     } finally {
       loading = false;

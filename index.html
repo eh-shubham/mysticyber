@@ -59,29 +59,31 @@
           <div class="threat-map-header">
             <div>
               <span class="eyebrow">Global threat intelligence</span>
-              <h2 id="threat-map-title">Live cyber threat map</h2>
+              <h2 id="threat-map-title">Global cyber attack reports</h2>
             </div>
             <span class="threat-status" id="threat-status">Connecting</span>
           </div>
-          <div class="threat-filters" id="threat-filters" aria-label="Filter threat events">
+          <div class="threat-filters" id="threat-filters" aria-label="Filter attack reports">
             <button type="button" data-threat-type="all" aria-pressed="true">All</button>
-            <button type="button" data-threat-type="scanners" aria-pressed="false">Scanners</button>
-            <button type="button" data-threat-type="webAttackers" aria-pressed="false">Web attacks</button>
-            <button type="button" data-threat-type="intruders" aria-pressed="false">Intruders</button>
+            <button type="button" data-threat-type="data-breach" aria-pressed="false">Data breaches</button>
+            <button type="button" data-threat-type="ransomware" aria-pressed="false">Ransomware</button>
             <button type="button" data-threat-type="ddos" aria-pressed="false">DDoS</button>
-            <button type="button" data-threat-type="anonymizers" aria-pressed="false">Anonymizers</button>
+            <button type="button" data-threat-type="phishing-bec" aria-pressed="false">Phishing / BEC</button>
+            <button type="button" data-threat-type="defacement" aria-pressed="false">Defacement</button>
           </div>
           <div class="threat-map-canvas">
-            <svg id="world-map" viewBox="0 0 1000 500" role="img" aria-label="World map of country-level cyber threat events"></svg>
+            <svg id="world-map" viewBox="0 0 1000 500" role="img" aria-label="World map of countries with publicly reported cyber attacks"></svg>
             <p class="threat-map-message" id="threat-map-message">Loading threat intelligence…</p>
           </div>
           <div class="threat-map-footer">
-            <span><i class="threat-legend-source" aria-hidden="true"></i> Source</span>
-            <span><i class="threat-legend-destination" aria-hidden="true"></i> Destination</span>
+            <span><i class="threat-legend-victim" aria-hidden="true"></i> Affected country</span>
             <span>Boundaries: Natural Earth</span>
-            <a href="https://livethreatmap.radware.com/" target="_blank" rel="noopener noreferrer">Radware feed ↗</a>
+            <span class="threat-attribution">
+              <a href="https://fmcybersecurity.com/en/insights/attacks/" target="_blank" rel="noopener noreferrer">FM CyberSecurity ↗</a>
+              <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0 ↗</a>
+            </span>
           </div>
-          <p class="threat-map-notice" id="threat-map-notice">Country-level infrastructure locations, not attacker identities.</p>
+          <p class="threat-map-notice" id="threat-map-notice">Publicly reported attacks by affected country, updated daily. Not attacker origin or a confirmed attack path.</p>
           <div class="threat-event-list" id="threat-event-list" aria-live="polite"></div>
         </div>
       </div>

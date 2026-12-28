@@ -2,17 +2,30 @@ import json
 import re
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
-FEED_URL = "https://livethreatmap.radware.com/api/map/attacks?limit=2"
-SOURCE_URL = "https://livethreatmap.radware.com/"
-SOURCE_NAME = "Radware Live Threat Map"
-MAX_RESPONSE_BYTES = 64 * 1024
+FEED_URL = "https://fmcybersecurity.com/api/attacks"
+SOURCE_URL = "https://fmcybersecurity.com/en/insights/attacks/"
+SOURCE_NAME = "FM CyberSecurity"
+LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
+MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 COUNTRY_PATTERN = re.compile(r"^[A-Z]{2}$")
-ATTACK_TYPES = {"scanners", "webAttackers", "intruders", "ddos", "anonymizers"}
-WEIGHTS = {"Light", "Medium", "Heavy"}
-NOTICE = "Near-real-time country-level events. Locations represent infrastructure, not attacker identity or a confirmed attack path."
+ATTACK_TYPES = {
+    "ransomware": "Ransomware",
+    "ddos": "DDoS",
+    "data-breach": "Data breach",
+    "data-leak": "Data leak",
+    "phishing-bec": "Phishing / BEC",
+    "ot-attack": "OT attack",
+    "insider": "Insider",
+    "state-operation": "State operation",
+    "privacy-incident": "Privacy incident",
+    "defacement": "Website defacement",
+}
+NOTICE = "Publicly reported attacks by affected country. Countries show reported victims, not attacker origin or a confirmed attack path."
+ATTRIBUTION = "Source: FM CyberSecurity, Cyberattacks worldwide (CC BY 4.0)"
 
 _cache = {"key": None, "data": None, "stored_at": 0.0}
 _lock = threading.Lock()
@@ -30,90 +43,141 @@ def setting_int(settings, key, default, minimum, maximum):
     return max(minimum, min(value, maximum))
 
 
+def clean_text(value, max_length):
+    text = str(value or "").strip()
+    if any(ord(char) < 32 or ord(char) == 127 for char in text):
+        return ""
+    return text[:max_length]
+
+
 def normalize_timestamp(value):
     text = str(value or "").strip()
     if not text:
-        raise ValueError("Missing attack time")
+        raise ValueError("Missing attack date")
     parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed.isoformat()
 
 
+def normalize_report_url(value):
+    url = str(value or "").strip()
+    if len(url) > 500 or "\\" in url or any(ord(char) < 32 or ord(char) == 127 for char in url):
+        return ""
+    try:
+        parts = urlsplit(url)
+        hostname = (parts.hostname or "").lower()
+    except ValueError:
+        return ""
+    if parts.scheme.lower() != "https" or hostname not in {"fmcybersecurity.com", "www.fmcybersecurity.com"}:
+        return ""
+    if parts.username or parts.password:
+        return ""
+    return url
+
+
 def normalize_events(payload, max_events):
-    if not isinstance(payload, list):
+    if not isinstance(payload, dict) or not isinstance(payload.get("attacks"), list):
         raise ValueError("Unexpected threat feed format")
     events = []
-    for batch in payload:
-        if not isinstance(batch, list):
+    seen = set()
+    for raw in payload["attacks"]:
+        if not isinstance(raw, dict):
             continue
-        for raw in batch:
-            if not isinstance(raw, dict):
+        raw_countries = raw.get("countries")
+        if not isinstance(raw_countries, list):
+            continue
+        countries = []
+        for value in raw_countries:
+            code = str(value or "").strip().upper()
+            if code == "EU" or not COUNTRY_PATTERN.fullmatch(code):
                 continue
-            source = str(raw.get("sourceCountry", "")).strip().upper()
-            destination = str(raw.get("destinationCountry", "")).strip().upper()
-            attack_type = str(raw.get("type", "")).strip()
-            weight = str(raw.get("weight", "")).strip()
-            if not COUNTRY_PATTERN.fullmatch(source) or not COUNTRY_PATTERN.fullmatch(destination):
-                continue
-            if attack_type not in ATTACK_TYPES or weight not in WEIGHTS:
-                continue
-            try:
-                attack_time = normalize_timestamp(raw.get("attackTime"))
-            except (TypeError, ValueError):
-                continue
-            events.append({
-                "sourceCountry": source,
-                "destinationCountry": destination,
-                "type": attack_type,
-                "weight": weight,
-                "attackTime": attack_time,
-            })
-            if len(events) >= max_events:
-                return events
+            if code not in countries:
+                countries.append(code)
+        if not countries:
+            continue
+        attack_type = str(raw.get("attackType", "")).strip()
+        if attack_type not in ATTACK_TYPES:
+            continue
+        try:
+            attack_time = normalize_timestamp(raw.get("date"))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        event_id = clean_text(raw.get("id"), 200)
+        if not event_id or event_id in seen:
+            continue
+        seen.add(event_id)
+        events.append({
+            "id": event_id,
+            "date": clean_text(raw.get("date"), 10),
+            "countries": countries[:12],
+            "type": attack_type,
+            "typeLabel": ATTACK_TYPES[attack_type],
+            "attackTime": attack_time,
+            "confirmed": raw.get("confirmed") is True,
+            "title": clean_text(raw.get("title"), 200),
+            "url": normalize_report_url(raw.get("url")),
+        })
+        if len(events) >= max_events:
+            break
     return events
 
 
-def fetch_payload():
+def fetch_payload(max_events):
+    limit = min(500, max(1, max_events * 3))
+    from_date = (datetime.now(timezone.utc) - timedelta(days=30)).date().isoformat()
+    query = urlencode({"from": from_date, "limit": limit, "lang": "en"})
     request = Request(
-        FEED_URL,
+        f"{FEED_URL}?{query}",
         headers={"Accept": "application/json", "User-Agent": "Mysticyber-ThreatMap/1.0"},
     )
-    with urlopen(request, timeout=10) as response:
+    with urlopen(request, timeout=15) as response:
+        if response.status != 200:
+            raise ValueError("Threat feed returned an unsuccessful response")
         raw = response.read(MAX_RESPONSE_BYTES + 1)
     if len(raw) > MAX_RESPONSE_BYTES:
         raise ValueError("Threat feed response is too large")
-    return json.loads(raw)
+    payload = json.loads(raw)
+    if not isinstance(payload, dict):
+        raise ValueError("Unexpected threat feed format")
+    return payload
+
+
+def response_metadata(settings):
+    return {
+        "enabled": setting_int(settings, "threatMapEnabled", 1, 0, 1) == 1,
+        "source": SOURCE_NAME,
+        "sourceUrl": SOURCE_URL,
+        "license": "CC BY 4.0",
+        "licenseUrl": LICENSE_URL,
+        "attribution": ATTRIBUTION,
+        "refreshSeconds": setting_int(settings, "threatRefreshSeconds", 300, 5, 300),
+        "maxEvents": setting_int(settings, "threatMaxEvents", 100, 10, 200),
+        "notice": NOTICE,
+    }
 
 
 def unavailable_response(settings, message):
     return {
-        "enabled": setting_int(settings, "threatMapEnabled", 1, 0, 1) == 1,
+        **response_metadata(settings),
         "status": "unavailable",
-        "source": SOURCE_NAME,
-        "sourceUrl": SOURCE_URL,
         "fetchedAt": utc_now(),
         "events": [],
-        "refreshSeconds": setting_int(settings, "threatRefreshSeconds", 15, 5, 300),
-        "maxEvents": setting_int(settings, "threatMaxEvents", 100, 10, 200),
         "error": message,
-        "notice": NOTICE,
     }
 
 
 def get_threat_feed(settings=None):
     settings = settings or {}
-    refresh_seconds = setting_int(settings, "threatRefreshSeconds", 15, 5, 300)
+    refresh_seconds = setting_int(settings, "threatRefreshSeconds", 300, 5, 300)
     max_events = setting_int(settings, "threatMaxEvents", 100, 10, 200)
     enabled = setting_int(settings, "threatMapEnabled", 1, 0, 1) == 1
     if not enabled:
         return {
+            **response_metadata(settings),
             "enabled": False,
             "status": "disabled",
             "events": [],
-            "refreshSeconds": refresh_seconds,
-            "maxEvents": max_events,
-            "notice": NOTICE,
         }
     cache_key = max_events
     now = time.time()
@@ -121,17 +185,15 @@ def get_threat_feed(settings=None):
         if _cache["data"] is not None and _cache["key"] == cache_key and now - _cache["stored_at"] < refresh_seconds:
             return _cache["data"]
         try:
-            events = normalize_events(fetch_payload(), max_events)
+            payload = fetch_payload(max_events)
+            events = normalize_events(payload, max_events)
             data = {
+                **response_metadata(settings),
                 "enabled": True,
                 "status": "live" if events else "empty",
-                "source": SOURCE_NAME,
-                "sourceUrl": SOURCE_URL,
                 "fetchedAt": utc_now(),
+                "feedUpdated": clean_text(payload.get("updated"), 30),
                 "events": events,
-                "refreshSeconds": refresh_seconds,
-                "maxEvents": max_events,
-                "notice": NOTICE,
             }
             _cache.update({"key": cache_key, "data": data, "stored_at": now})
             return data
@@ -141,7 +203,7 @@ def get_threat_feed(settings=None):
                 stale["status"] = "stale"
                 stale["warning"] = "Showing the last successfully retrieved feed."
                 return stale
-            return unavailable_response(settings, "The Radware threat feed is temporarily unavailable.")
+            return unavailable_response(settings, "The FM CyberSecurity threat feed is temporarily unavailable.")
 
 
 def reset_cache():

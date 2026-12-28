@@ -328,38 +328,53 @@ class BackendTest(unittest.TestCase):
 
     def test_threat_feed_normalization_cache_and_failures(self):
         reset_cache()
-        payload = [[
-            {
-                "sourceCountry": "US",
-                "destinationCountry": "IN",
-                "type": "scanners",
-                "weight": "Light",
-                "attackTime": "2026-12-28T11:19:43.1466667",
-            },
-            {
-                "sourceCountry": "NL",
-                "destinationCountry": "  ",
-                "type": "webAttackers",
-                "weight": "Light",
-                "attackTime": "2026-12-28T11:19:43.1533333",
-            },
-            {
-                "sourceCountry": "US",
-                "destinationCountry": "IN",
-                "type": "unknown",
-                "weight": "Light",
-                "attackTime": "2026-12-28T11:19:43.1533333",
-            },
-        ]]
+        payload = {
+            "updated": "2026-12-27",
+            "attacks": [
+                {
+                    "id": "2026-12-27-example",
+                    "date": "2026-12-27",
+                    "countries": ["US", "IN"],
+                    "attackType": "data-breach",
+                    "confirmed": True,
+                    "title": "Example report",
+                    "url": "https://fmcybersecurity.com/en/insights/attacks/united-states/#2026-12-27-example",
+                },
+                {
+                    "id": "2026-12-27-missing-country",
+                    "date": "2026-12-27",
+                    "countries": [""],
+                    "attackType": "data-breach",
+                },
+                {
+                    "id": "2026-12-27-unknown-type",
+                    "date": "2026-12-27",
+                    "countries": ["US"],
+                    "attackType": "unknown",
+                },
+                {
+                    "id": "2026-12-26-unsafe-url",
+                    "date": "2026-12-26",
+                    "countries": ["NL"],
+                    "attackType": "ransomware",
+                    "confirmed": False,
+                    "url": "javascript:alert(1)",
+                },
+            ],
+        }
         normalized = normalize_events(payload, 10)
-        self.assertEqual(len(normalized), 1)
-        self.assertEqual(normalized[0]["sourceCountry"], "US")
+        self.assertEqual(len(normalized), 2)
+        self.assertEqual(normalized[0]["countries"], ["US", "IN"])
+        self.assertEqual(normalized[0]["typeLabel"], "Data breach")
+        self.assertEqual(normalized[1]["url"], "")
         settings = {"threatMapEnabled": "1", "threatRefreshSeconds": "15", "threatMaxEvents": "10"}
         with patch("backend.threats.fetch_payload", return_value=payload):
             live = get_threat_feed(settings)
         self.assertEqual(live["status"], "live")
-        self.assertEqual(live["source"], "Radware Live Threat Map")
-        self.assertEqual(len(live["events"]), 1)
+        self.assertEqual(live["source"], "FM CyberSecurity")
+        self.assertEqual(live["license"], "CC BY 4.0")
+        self.assertEqual(live["feedUpdated"], "2026-12-27")
+        self.assertEqual(len(live["events"]), 2)
         with patch("backend.threats.fetch_payload", side_effect=AssertionError("cache was not used")):
             cached = get_threat_feed(settings)
         self.assertEqual(cached["events"], live["events"])

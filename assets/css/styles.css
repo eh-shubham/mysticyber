@@ -512,33 +512,8 @@ p {
   vector-effect: non-scaling-stroke;
 }
 
-.map-country.is-source {
+.map-country.is-reported {
   fill: rgba(255, 89, 18, 0.42);
-}
-
-.map-country.is-destination {
-  fill: rgba(255, 213, 74, 0.28);
-}
-
-.threat-arc {
-  fill: none;
-  stroke: var(--primary);
-  stroke-width: 1.5;
-  stroke-dasharray: 5 7;
-  opacity: 0.7;
-  animation: threatFlow 1.8s linear infinite;
-}
-
-.threat-arc[data-type="webAttackers"] {
-  stroke: var(--accent);
-}
-
-.threat-arc[data-type="intruders"] {
-  stroke: #ff8a80;
-}
-
-.threat-arc[data-type="ddos"] {
-  stroke: #ff8a00;
 }
 
 .threat-point {
@@ -546,12 +521,9 @@ p {
   stroke-width: 2;
 }
 
-.threat-source {
+.threat-victim {
   fill: var(--primary);
-}
-
-.threat-destination {
-  fill: var(--accent);
+  animation: threatPulse 2.4s ease-in-out infinite;
 }
 
 .threat-map-message {
@@ -581,7 +553,6 @@ p {
 }
 
 .threat-map-footer a {
-  margin-left: auto;
   color: var(--primary);
 }
 
@@ -593,12 +564,15 @@ p {
   border-radius: 50%;
 }
 
-.threat-legend-source {
+.threat-legend-victim {
   background: var(--primary);
 }
 
-.threat-legend-destination {
-  background: var(--accent);
+.threat-attribution {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-left: auto;
 }
 
 .threat-map-notice {
@@ -624,18 +598,31 @@ p {
   font-size: 0.72rem;
 }
 
+.threat-event-body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
 .threat-event-route {
   color: var(--text);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .threat-event-meta {
   color: var(--subtle);
-  text-align: right;
 }
 
-@keyframes threatFlow {
-  to { stroke-dashoffset: -24; }
+.threat-event-link {
+  flex-shrink: 0;
+  color: var(--primary);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@keyframes threatPulse {
+  50% { opacity: 0.45; }
 }
 
 @media (max-width: 600px) {
@@ -654,10 +641,14 @@ p {
   .threat-event-meta {
     text-align: left;
   }
+
+  .threat-attribution {
+    margin-left: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .threat-arc {
+  .threat-victim {
     animation: none;
   }
 }

@@ -11,7 +11,7 @@ DEFAULT_CONTENT = {
         "address": "Ahmedabad, Gujarat, India",
         "officeHours": "",
         "threatMapEnabled": "1",
-        "threatRefreshSeconds": "15",
+        "threatRefreshSeconds": "300",
         "threatMaxEvents": "100"
     },
     "services": [

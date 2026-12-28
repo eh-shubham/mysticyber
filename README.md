@@ -4,7 +4,7 @@ A responsive cybersecurity website for Mysticyber Technologies LLP with an optio
 
 ## Pages
 
-- `index.html` — Home, live Radware threat map, gallery, training partners, and Who we protect
+- `index.html` — Home, public cyber attack report map, gallery, training partners, and Who we protect
 - `about.html` — Company, mission, vision, values, and trust transparency
 - `services.html` — VAPT, SOC, GRC, IT support, dark web monitoring, cloud security, and incident response
 - `training.html` — Corporate and cybersecurity training
@@ -42,13 +42,13 @@ python backend/app.py
 
 Open `http://127.0.0.1:5000/admin.html`. Set `COOKIE_SECURE=1` when using HTTPS. Never commit `backend/.env` or the SQLite database.
 
-## Live threat map
+## Threat report map
 
-The home page uses the public [Radware Live Threat Map](https://livethreatmap.radware.com/) feed through a same-origin, cached Flask proxy. The backend allows only the fixed Radware endpoint, limits response size, validates country codes and event fields, and caches successful responses. It does not collect visitor IP addresses or display raw attacker IPs.
+The home page uses the public [FM CyberSecurity cyberattack API](https://fmcybersecurity.com/en/insights/attacks/) through a same-origin, cached Flask proxy. The backend allows only the fixed FM CyberSecurity endpoint, limits response size, validates country codes, attack types, dates, and report links, and caches successful responses. It does not collect visitor IP addresses or display raw attacker IPs.
 
-The map shows country-level infrastructure events, not confirmed attack paths or attacker identities. Radware attribution is included on the map. If the backend or feed is unavailable, the interface shows an unavailable message instead of invented events. Static-only previews therefore show the base map without live events.
+The map shows publicly reported attacks by affected country, updated daily. It does not show attacker origin or confirmed attack paths. FM CyberSecurity attribution and its CC BY 4.0 license are included on the map, and each report links to the source record. If the backend or feed is unavailable, the interface shows an unavailable message instead of invented events. Static-only previews therefore show the base map without live events.
 
-Admins can enable or disable the map and configure its refresh interval and maximum event count in **Settings**. Natural Earth country boundaries are self-hosted in `assets/data/`.
+Admins can enable or disable the map and configure its refresh interval and maximum report count in **Settings**. The default refresh is five minutes. Natural Earth country boundaries are self-hosted in `assets/data/`.
 
 ## Security blog
 
