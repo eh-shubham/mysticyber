@@ -2,14 +2,14 @@
   <title id="title">Mysticyber Technologies LLP</title>
   <defs>
     <linearGradient id="accent" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#a3e635"/>
-      <stop offset="1" stop-color="#4f8cff"/>
+      <stop stop-color="#2dd4bf"/>
+      <stop offset="1" stop-color="#fbbf24"/>
     </linearGradient>
   </defs>
   <path d="M32 4 54 12v16c0 14-9 24-22 30C19 52 10 42 10 28V12L32 4Z" fill="#0b1726" stroke="url(#accent)" stroke-width="3"/>
   <path d="M32 15 44 20v10c0 8-5 14-12 18-7-4-12-10-12-18V20l12-5Z" fill="url(#accent)" opacity=".16"/>
   <path d="m25 31 5 5 10-12" fill="none" stroke="url(#accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="32" cy="10" r="2" fill="#a3e635"/>
-  <circle cx="50" cy="28" r="2" fill="#4f8cff"/>
-  <circle cx="14" cy="28" r="2" fill="#4f8cff"/>
+  <circle cx="32" cy="10" r="2" fill="#2dd4bf"/>
+  <circle cx="50" cy="28" r="2" fill="#fbbf24"/>
+  <circle cx="14" cy="28" r="2" fill="#fbbf24"/>
 </svg>

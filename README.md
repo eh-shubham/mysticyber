@@ -30,7 +30,7 @@ Changes are stored in this browser's local storage. The static HTML is not autom
 
 ## Themes
 
-The website defaults to Dark. Use the header **Theme** selector to switch to White; the preference is saved in the browser's local storage.
+The website defaults to Dark with deep navy, soft teal, and warm gold accents. Use the header **Theme** selector to switch to White; the preference is saved in the browser's local storage.
 
 ## Run locally
 

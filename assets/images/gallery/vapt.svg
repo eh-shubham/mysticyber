@@ -3,12 +3,12 @@
   <desc id="desc">A laptop with vulnerability testing and a magnifying glass.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="640" y2="400" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#14243c"/>
-      <stop offset="1" stop-color="#0a1224"/>
+      <stop stop-color="#1d2c45"/>
+      <stop offset="1" stop-color="#111a2c"/>
     </linearGradient>
     <linearGradient id="accent" x1="160" y1="70" x2="480" y2="330" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#4f8cff"/>
-      <stop offset="1" stop-color="#a3e635"/>
+      <stop stop-color="#fbbf24"/>
+      <stop offset="1" stop-color="#2dd4bf"/>
     </linearGradient>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
       <path d="M32 0H0v32" fill="none" stroke="#94a3b8" stroke-opacity=".06"/>
@@ -16,17 +16,17 @@
   </defs>
   <rect width="640" height="400" rx="24" fill="url(#bg)"/>
   <rect width="640" height="400" rx="24" fill="url(#grid)"/>
-  <rect x="150" y="70" width="340" height="210" rx="18" fill="#0a1224" stroke="url(#accent)" stroke-width="3"/>
-  <path d="M130 294h380l-28 34H158l-28-34Z" fill="#14243c" stroke="url(#accent)" stroke-width="3"/>
-  <g fill="none" stroke="#a3e635" stroke-width="5" stroke-linecap="round">
+  <rect x="150" y="70" width="340" height="210" rx="18" fill="#111a2c" stroke="url(#accent)" stroke-width="3"/>
+  <path d="M130 294h380l-28 34H158l-28-34Z" fill="#1d2c45" stroke="url(#accent)" stroke-width="3"/>
+  <g fill="none" stroke="#2dd4bf" stroke-width="5" stroke-linecap="round">
     <circle cx="320" cy="166" r="34"/>
     <path d="M320 122v-18M320 228v-18M276 166h-18M382 166h-18M290 136l-14-14M350 196l14 14M350 136l14-14M290 196l-14 14"/>
-    <circle cx="320" cy="166" r="10" fill="#a3e635" stroke="none"/>
+    <circle cx="320" cy="166" r="10" fill="#2dd4bf" stroke="none"/>
   </g>
-  <circle cx="438" cy="216" r="54" fill="#0a1224" fill-opacity=".85" stroke="url(#accent)" stroke-width="6"/>
+  <circle cx="438" cy="216" r="54" fill="#111a2c" fill-opacity=".85" stroke="url(#accent)" stroke-width="6"/>
   <path d="m478 256 42 42" stroke="url(#accent)" stroke-width="12" stroke-linecap="round"/>
-  <path d="m414 216 16 16 30-36" fill="none" stroke="#a3e635" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-  <g fill="#a8b3c7" font-family="Arial, sans-serif" font-size="15" letter-spacing="2">
+  <path d="m414 216 16 16 30-36" fill="none" stroke="#2dd4bf" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#a5b1c2" font-family="Arial, sans-serif" font-size="15" letter-spacing="2">
     <text x="208" y="382">VAPT ASSESSMENT</text>
   </g>
 </svg>
